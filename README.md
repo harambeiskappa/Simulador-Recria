@@ -2,12 +2,17 @@
 
 App (PWA) para evaluar en la feria si conviene comprar un lote de terneros para **recría**, comparando el $/kg pagado contra el **precio de indiferencia** (punto de equilibrio).
 
-La indiferencia que se muestra es **una sola: la indiferencia (µ)** — el máximo a pagar para que la recría rinda al menos el plazo fijo × µ. El coeficiente **µ** es la palanca: con **µ = 0** la indiferencia es el punto de equilibrio puro (resultado cero / línea de reclamo); con **µ = 1** exige igualar el plazo fijo; con **µ > 1**, ganarle.
+Se muestran **dos indiferencias**:
 
-- **Verde** = se pagó por debajo de la indiferencia (µ) → buena compra (rinde lo pedido).
-- **Rojo** = se pagó por encima → mala compra.
+- **Indiferencia (resultado económico = 0)** — la misma que usa el simulador de la empresa. Es el **máximo a pagar** sin perder plata y define el veredicto.
+- **Indiferencia cubriendo el costo financiero** — el máximo a pagar para que, además, el capital rinda la tasa (TNA). Se muestra al lado, con su propio ✓/✗.
 
-El criterio es **indiferencia**, NO un margen objetivo fijo. (El punto de equilibrio puro sigue disponible en la pestaña "Detalle del cálculo".)
+Si se carga un **objetivo de ganancia ($/cab)**, las dos indiferencias pasan a ser "resultado = objetivo".
+
+- **Verde — Dentro de la indiferencia** = se pagó por debajo del precio de indiferencia.
+- **Rojo — Por encima de la indiferencia** = se pagó por encima.
+
+El criterio es **indiferencia**, NO un margen objetivo fijo.
 
 Vive en: https://harambeiskappa.github.io/Simulador-Recria/
 
@@ -43,45 +48,49 @@ Vive en: https://harambeiskappa.github.io/Simulador-Recria/
 
 ## Cómo funciona el modelo
 
-Alineado a la planilla de la referencia (hojas **Invernada** y **Recria Capt**). Validado celda por celda.
+Basado en la hoja **INVERNADA OK** de la planilla de referencia, con valores y estructura alineados al **simulador de recría del portal de la empresa** (v3.3).
 
-**Indiferencia** = precio de compra que hace el resultado por cabeza = 0.
+**Indiferencia** = precio de compra que hace el resultado por cabeza = 0 (o el objetivo).
 
 ```
 Resultado = (Venta neta − Compra neta) − Costos de producción [− Costo financiero]
 ```
 
-### Todo por hectárea (clave del modelo)
-El costo del campo se arma por hectárea/año y baja a la cabeza según la carga:
+### Campo por switches (clave del modelo)
+Se elige el tipo de campo con tres botones:
+
+- **Alquiler** — excluye a los otros dos. Costo = **75 kg de novillo por ha por año × $ novillo de arrendamiento**. Sin mantenimiento.
+- **Verdeo de invierno** — USD/ha = (avión + centeno USD/kg × kg/ha + mantenimientos × (insecticida + fumigada)) × % a cargo de ganadería. Hoy **USD 75,06/ha**.
+- **Alfalfa** — USD/ha/año = (siembra + semilla kg × USD/kg + fósforo kg × USD/tn) ÷ años de duración + mantenimientos × (insecticida + herbicida + fumigada). Hoy **USD 196,30/ha/año**.
+- **Verdeo + alfalfa** se pueden combinar (el mantenimiento del verdeo no se suma dos veces).
 
 ```
-costo campo/ha/año = implem. verdeos + implem. pasturas/años + mantenimiento + (alquiler kg novillo × $/kg)
-atot por cabeza = costo campo/ha/año ÷ carga (cab/ha) ÷ 365 × días en campo
+costo campo/ha/año = alquiler  ó  USD del campo propio × dólar
+atot por cabeza    = costo campo/ha/año ÷ carga (cab/ha) ÷ 365 × días en campo
 ```
-- **Verdeos**: método de siembra **Aéreo (voleo)** o **Terrestre** → labor + semilla × precio × tipo de cambio (los insumos están en USD).
-- La **carga** (cab/ha) es la palanca más fuerte: más carga → menos costo por cabeza.
 
-### Suplementación (dieta de 3 insumos)
-Maíz, silo y núcleo, ponderados por **receta (partes)** y **materia seca (%MS)**:
+**Carga por defecto** según el tipo (editable en el lote): alquiler **4,5** · verdeo sin suplementar **3,3** · verdeo suplementando **11,3** · alfalfa **7,5** · verdeo + alfalfa → la mayor (7,5).
+
+### Suplementación (solo con verdeo de invierno solo)
+Switch **¿Suplementa?** + **días de suplementación** (0 = todo el ciclo). Ración al **% del consumo a voluntad** (default 100 %) con la dieta de 3 insumos (maíz, silo, núcleo), ponderados por receta y materia seca:
 ```
 costo dieta $/tonTC = Σ(precio × partes) / Σ(partes)
-stot por cabeza = pesoProm × consumoTC/PV × %suplementación × días de suministro × (costo dieta/1000) × (1 + markup)
+stot por cabeza = pesoProm × consumoTC/PV × %suplementación × días × (costo dieta/1000) × (1 + markup)
 ```
 
-### Dos modos de campo
-- **Alquiler**: cascada por hectárea (arriba).
-- **Capitalización**: el costo son los **kilos que entregás** = % de los kilos producidos × precio de salida (sin alquiler ni suplementación propia).
-
-### Mortandad y desbaste
-**Mortandad por ciclo** y **desbaste de venta** se descuentan de los kilos vendidos (como la referencia), no como costo aparte.
+### Mortandad
+**Mortandad mensual** (default **0,30 %/mes**, como el portal) × meses del ciclo, descontada de los kilos vendidos.
 
 ### Capa comercial / impuestos / financiera
 Comisiones (compra/venta), guías, fletes por km y kg/jaula, IVA, retención de ganancias (RG 830), costo financiero (tasa × días de financiamiento).
 
-### Destinos
-- **INVERNADA**: venta viva ($/kg de pizarra o manual).
-- **FAENA**: carne × rinde.
-- **TRANSFERENCIA**: a feedlot propio (precio de salida de pizarra).
+### Destinos y precio de salida
+- **TRANSFERENCIA** (default): pasa al feedlot propio. Sin comisión, flete ni guías de venta.
+- **INVERNADA**: venta a un tercero, con comisión, flete y guías.
+- **Precio de salida**: por defecto la **pizarra por peso de salida y categoría**; se puede pisar a mano (precio de transferencia o de venta).
+
+### Consolidado del grupo
+Resultado de la ganadería + márgenes propios: comisión de compra, **comisión vendedor (2,5 %)**, comisión de venta, markup de suplementación, **margen sanidad (20 %)** y margen de fletes (20 %), escalados por el % de hacienda propia.
 
 ---
 
@@ -150,8 +159,8 @@ Una vez instalada queda con ícono propio, abre en pantalla completa y funciona 
 
 ## Parámetros: básicos vs avanzados
 
-- **Básicos** (panel ⚙, a la vista): modo de campo, carga de terneros, alquiler, aumento diario, mortandad, sanidad, tasa, método de siembra, % suplementación, días de suministro, precios maíz/silo/núcleo.
-- **Avanzados** (plegados): financiero fino, números de siembra, receta y %MS de la dieta, comercial, flete, impuestos.
+- **Básicos** (panel ⚙, a la vista): aumento diario, mortandad mensual, sanidad, tasa, dólar, alquiler (kg nov/ha y $ novillo), carga por defecto de cada tipo de campo, % de suplementación, precios maíz/silo/núcleo.
+- **Avanzados** (plegados): financiero fino, verdeo y alfalfa en USD, mantenimientos, receta y %MS de la dieta, comercial, márgenes propios, flete, impuestos.
 
 Los datos provisorios se marcan con un asterisco `*`.
 
@@ -171,7 +180,9 @@ Los datos provisorios se marcan con un asterisco `*`.
 
 - **Auto-update real de precios** (pendiente): GitHub Action programado que lea las fuentes (Entre Surcos para hacienda, BCR maíz, Cañuelas novillo, dólar, y la **TNA de plazo fijo / FIMA**) y reescriba `precios.json` solo. Hoy el `precios.json` se actualiza a mano (Commit + Push). La **TNA FIMA** (tasa de plazo fijo, hoy ~19%) ya está en el feed; falta el scraping automático de la tasa vigente.
 - **Validación cruzada** (en pausa) — comparar resultado e indiferencia caso por caso contra las simulaciones de referencia.
-- **Coeficiente de ajuste del portal** (a definir): un valor de ajuste que define la dirección; cuando esté la definición, se suma como input y se aplica en la fórmula.
+- **Costo de oportunidad del campo propio** (a definir): el portal suma 55 kg de novillo por cabeza por año al campo propio; acá todavía no se carga.
+- **Mortandad real por campo** (próximo): elegir el campo y usar su mortandad mensual real, como el portal.
+- **Escenarios** (próximo): optimista/pesimista moviendo el aumento diario ±6,25 %.
 - **Sincronizar "Mis lotes" entre dispositivos** (opcional): hoy es local al dispositivo; sincronizar requeriría un backend.
 - **App standalone** (a futuro): el modelo (`calc`) es JS puro y portable; ver "Documentación técnica".
 
@@ -197,14 +208,15 @@ Validado contra la planilla de la referencia:
 - Tema "Pampa": verde `#13402c`/`#1f6242`, dorado `#b8862f`, semáforo verde `#1f8a4c` / rojo `#c0392b`. Fuente Inter.
 
 ### Estado global (objetos JS)
-- **`NEG`** (datos del negocio, input del usuario): `categ` (Machos/Hembras), `modo` (Por días/Por peso), `ent` (peso ingreso kg), `sal` (peso salida kg, si Por peso), `dias_in` (días en campo, si Por días), `pag` (precio pagado $/kg), `objcab` (objetivo $/cab), `dest` (INVERNADA/FAENA/TRANSFERENCIA), `fuente` (CACG por kilo/ROSGAN índice/Manual), `psalin` (precio salida manual o $/kg carne), `rinde` (faena), `kmi`/`kms` (km compra/venta).
-- **`PARAMS`** (supuestos). Defaults actuales:
+- **`NEG`** (datos del negocio, input del usuario): `categ` (Machos/Hembras), `modo` (Por peso/Por días), `ent`, `sal`, `dias_in`, `pag` ($/kg pagado), `alq`/`inv`/`alf` (switches de campo), `supl` + `diasSupl` (0 = todo), `car` (0 = carga por defecto), `dest` (TRANSFERENCIA/INVERNADA), `psalin` (0 = pizarra), `objCab` (objetivo $/cab, 0 = sin objetivo), `kmi`/`kms`.
+- **`PARAMS`** (supuestos). Defaults v3.3:
   - Financiero: `tasa` 0.19, `base` "Compra + Costos", `plzc` 30, `plzv` 30.
-  - Productivo/campo: `aum` 0.5, `mortc` 0.025 (por ciclo), `modoCampo` "Alquiler", `pctCapt` 0.30, `car` 1.0, `san` 7500, `hotel` 0.
-  - Verdeos: `sieMet` "Aéreo (voleo)", `tcUSD` 1446, `semPr` 0.65, `labAv` 30, `semAv` 55, `labTe` 40, `semTe` 40.
-  - Campo: `pastImpl` 368735, `pastDur` 4, `mant` 176900, `alqKg` 75, `alqNov` 4179.
-  - Suplementación: `pctsupl` 0.40, `diasSupl` 0 (0 = todo el ciclo), `markupSupl` 0.05, `consMS` 0.028; dieta `pMaiz` 217761/`pSilo` 166257/`pNucleo` 409050, partes `rMaiz` 10/`rSilo` 85/`rNucleo` 5, `msMaiz` 87/`msSilo` 50/`msNucleo` 97.5.
-  - Comercial/flete/impuestos: `comc` 0.03, `comv` 0.03, `gui` 1725, `desb` 0, `desbv` 0.05, `deco` 0, `tarifa` 3000, `cfijo` 0, `jcomp` 12000, `jvent` 19000, `ivavh` 0.105, `ivach` 0.105, `ivaf` 0.21, `ivas` 0.21, `mni` 224000, `alic` 0.02.
+  - Productivo: `aum` 0.4, `mortMes` 0.003, `san` 7500, `hotel` 0, `tcUSD` 1450.
+  - Alquiler: `alqKg` 75 (kg nov/ha/año), `alqNov` 5300. Cargas: `carAlq` 4.5, `carInvSin` 3.3, `carInvCon` 11.3, `carAlf` 7.5.
+  - Verdeo (USD): `vAvion` 32, `vCentUSD` 0.656, `vCentKg` 55, `vMant` 1, `vPctGan` 0.75. Alfalfa (USD): `aSiembra` 54, `aSemKg` 22, `aSemUSD` 8.5, `aFosKg` 40, `aFosUSDt` 805, `aDur` 4, `aMant` 2. Mantenimiento: `fumUSD` 5, `insUSD` 27, `herUSD` 32.
+  - Suplementación: `pctsupl` 1, `markupSupl` 0.05, `consMS` 0.028; dieta `pMaiz` 227761/`pSilo` 172652/`pNucleo` 409050, partes 10/85/5, %MS 87/50/97.5.
+  - Comercial/flete/impuestos: `comc` 0.03, `comv` 0.03, `gui` 1725, `desb` 0, `desbv` 0, `deco` 0, `tarifa` 3000, `cfijo` 0, `jcomp` 12000, `jvent` 12000, IVA 10,5/10,5/21/21, `mni` 224000, `alic` 0.02.
+  - Márgenes propios: `comVend` 0.025, `margSan` 0.20, `margFlete` 0.20, `pctPropia` 1.
 - **`PIZ`** (pizarra): `machos`/`hembras` = array de bandas `[pesoDesde, promedio, máx, mín]`; `rosgan`, `novillo`, `maiz` (números). Se completa desde `precios.json`.
 
 ### Función central `calc(N, P)` — devuelve todos los resultados
@@ -212,18 +224,18 @@ Validado contra la planilla de la referencia:
 2. `salef` (peso salida efectivo) = Por días: `ent+aum·dias`; Por peso: `sal`. `kgp = salef−ent`.
 3. Fletes: `flei=(kmi·tarifa+cfijo)/jcomp`; `fles=(kms·tarifa)/jvent`.
 4. Dieta: `costoDietaTon=Σ(precio·partes)/Σpartes`; `msDieta=Σ(%MS·partes)/Σpartes`; `consTCpv=consMS/(msDieta/100)`.
-5. Verdeos: aéreo `(labAv+semAv·semPr)`, terrestre `(labTe+semTe·semPr)`, `×tcUSD` = `verdImpl`.
-6. `campoHa = verdImpl + pastImpl/pastDur + mant + alqKg·alqNov`.
-7. `psal` ($/kg salida): FAENA=`psalin·rinde`; TRANSFERENCIA=`vlook(salef)`; INVERNADA=según fuente (Manual=`psalin`, ROSGAN=`PIZ.rosgan`, CACG=`vlook(salef)`).
-8. **Modo campo**: Capitalización → `atot=kgp·pctCapt·psal` y `stot=hot=san=0`. Alquiler → `atot=campoHa/car/365·dias`; `stot=pesoProm·consTCpv·pctsupl·díasSuministro·(costoDietaTon/1000)·(1+markup)`; `hot=dias·hotel`. `díasSuministro = diasSupl>0 ? diasSupl : dias`.
+5. Campo: `campoSw(N)` resuelve los switches; `campoHa` = alquiler (`alqKg·alqNov`) o USD del campo propio × `tcUSD`.
+6. Carga: `N.car` si viene; si no, `cargaDef(N,P)` según el tipo.
+7. `psal` = `psalin` si se cargó; si no, `vlook(salef)` (pizarra por peso y categoría).
+8. `atot=campoHa/car/365·dias`; `stot` solo si suplementa (verdeo solo), con `díasSuministro = diasSupl>0 ? min(diasSupl,dias) : dias`; `hot=dias·hotel`.
 9. `cp = atot+stot+hot+san` (costos de producción).
 10. Compra: `cnkg=pag·(1+desb+comc)+flei`; `cn=cnkg·ent`.
-11. Venta: `kgv=salef·(1−mortc)·(1−desbv)` (mortandad por ciclo + desbaste descontados de los kilos); `gv` (gastos venta, 0 en TRANSFERENCIA)=`psal·(comv+deco)+fles+gui/kgv`; `vnkg=psal−gv`; `vn=vnkg·kgv`.
+11. Venta: `mortc = mortMes·dias/30`; `kgv=salef·(1−mortc)·(1−desbv)`; `gv` (gastos venta, 0 en TRANSFERENCIA)=`psal·(comv+deco)+fles+gui/kgv`; `vnkg=psal−gv`; `vn=vnkg·kgv`.
 12. **Resultado** = `vn − cn − cp`.
 13. Financiero: `díasFin=max(0,dias−plzc+plzv)`; `rf=tasa/365·díasFin`; `fin=rf·capitalBase` (base = cn, o cn+cp); `rescf=res−fin`.
-14. **Indiferencia** = `((vn−cp)/ent − flei)/(1+desb+comc)` (la mortandad/desbaste ya están en `kgv`). Variantes: `indifcf` (con financiero), `indifobj` (con objetivo $/cab).
+14. **Indiferencias** (con `obj` = objetivo $/cab, 0 si no hay): `indif = ((vn−obj−cp)/ent − flei)/(1+desb+comc)` (veredicto) e `indifcf = ((vn−obj−cp·Kf)/((1+rf)·ent) − flei)/(1+desb+comc)` (cubriendo el costo financiero; `Kf=1+rf` si la base incluye costos).
 15. Indicadores: `TEA=(1+res/(cn+cp))^(365/dias)−1`; `resanual=res·365/dias`; `costokg=cp/kgp`; `relrepo=pag/psal`; puntos de equilibrio `ventaInd`, `racionInd`.
-16. **Recupero de capital (µ)**: `rmu = tnaFima · µ · días/365`; `CI = cn+cp` (capital inmovilizado); `objMu = CI·rmu` (ganancia objetivo); `indifMu = (vn/(1+rmu) − cp)/ent/(1+desb+comc) − …` (máx a pagar para recuperar el capital + la tasa). `tnaFima` = TNA de fondos FIMA (money market); `µ` la ajusta a la recría.
+16. Consolidado: `hpComCompra`, `hpVendedor`, `hpComVenta`, `hpDieta`, `hpSan`, `hpFletes` × `pctPropia` + `res`.
 
 `vlook(w,tabla)` interpola el promedio por el punto medio de cada banda. `bandOf(w,tabla)` devuelve la banda completa (para máx/mín en Feria).
 
@@ -254,8 +266,9 @@ Código sin referencias rotas y JS válido. Tests del modelo: break-even = 0; in
 
 ## Registro de cambios (changelog)
 
-La versión actual se muestra en la cabecera de la app (`v1.x`). La más nueva, arriba.
+La versión actual se muestra en la cabecera de la app (`v3.x`). La más nueva, arriba.
 
+- **v3.3** (16/12/2026) — **Modelo alineado al simulador de recría de la empresa.** Se tomaron los valores y la estructura del simulador del portal, manteniendo lo propio de esta app (modo Feria, veredicto, informe, Mis lotes). **Campo por switches:** Alquiler (excluye los otros) · Verdeo de invierno · Alfalfa (combinables), con carga por defecto según el tipo (4,5 / 3,3 / 11,3 con suplementación / 7,5) y editable en el lote. **Costos del campo como el portal:** verdeo USD 75,06/ha y alfalfa USD 196,30/ha/año desglosados (avión, centeno, siembra, semilla, fósforo, mantenimientos) × dólar $1.450; alquiler **75 kg de novillo por ha por año × $5.300** ÷ carga, sin mantenimiento. **Suplementación** como switch, solo con verdeo solo, con días de suplementación y ración al 100 % del consumo a voluntad. **Dos indiferencias:** la del veredicto (resultado económico = 0, igual que el portal) y la que cubre el costo financiero, con su propio ✓/✗. **Objetivo de ganancia ($/cab)** opcional, reemplaza al coeficiente µ y la TNA FIMA. **Precio de salida:** pizarra por peso por defecto, editable a mano (sirve para cargar un precio de transferencia). **Mortandad mensual** 0,30 %/mes (antes 3 % por ciclo). **Valores del portal:** sanidad $7.500, maíz puesto $227.761, silo $172.652, núcleo $409.050, jaula de venta 12.000 kg. **Consolidado:** suma comisión vendedor (2,5 %) y margen de sanidad (20 %); el margen de flete de venta solo cuenta en Invernada. **Se sacaron:** modo capitalización, destino Faena, selector de fuente del precio y el coeficiente µ. **Mis lotes** pasa a "Dentro / Por encima" (los lotes viejos se convierten solos) y exporta el tipo de campo. **Sensibilidad:** la tabla de carga ahora compara tipos de campo. Al abrir la versión nueva, los parámetros guardados en el dispositivo vuelven a los valores nuevos (los datos del lote se conservan).
 - **v3.2** (16/11/2026) — **Veredicto más profesional.** Se reemplazó "Buena compra / Mala compra" (quedaba informal) por **"Dentro de la indiferencia / Por encima de la indiferencia"** en el cuadro de resultado, el informe PDF y el texto para compartir. El semáforo verde/rojo se mantiene; cambia solo la redacción del veredicto, para que suene serio en una herramienta de decisión.
 - **v3.1** (13/11/2026) — **Informe como imagen (se comparte mejor que el PDF).** El informe de evaluación antes se compartía como PDF, que en el celular queda raro (WhatsApp lo trata como documento adjunto). Ahora el botón principal **"Compartir informe (imagen)"** genera una **imagen PNG**: en el celular se comparte como imagen (WhatsApp, etc.), en la compu se **copia al portapapeles** para pegar donde quieras (Ctrl+V), y si nada de eso está disponible, se descarga. Se agregó además un botón **"Descargar PDF"** para quien prefiera el PDF. La misma imagen/PDF sale del mismo informe de siempre.
 - **v3.0** (13/11/2026) — **Despersonalización (sin nombres de personas).** Se sacaron los nombres de personas del changelog, del README, del informe/libro de cambios y de la app, reemplazándolos por referencias genéricas: "la referencia" (la planilla/Excel base), "la dirección" (quien define ajustes) y "el usuario". Así el simulador no queda atado a personas concretas si el día de mañana se reutiliza en otro lado. Las empresas (la marca Grupo PEGSA & BULL) se mantienen; eso es branding, no datos personales.
@@ -289,4 +302,4 @@ La versión actual se muestra en la cabecera de la app (`v1.x`). La más nueva, 
 
 **Este README se actualiza con cada cambio del simulador** (qué se agrega, saca o modifica). Es la base de contexto para retomar el trabajo y para asistentes de IA (Copilot). Mantenerlo al día es obligatorio.
 
-_Versión actual: **v1.6**. Cambios registrados por versión en el changelog. Última actualización: 18/06/2026 — indiferencia por recupero de capital (coef. µ sobre TNA FIMA); precios unificados en `precios.json`; fuente "Entre Surcos (por kg)". (Histórico: sección Capturas + guía de instalación (iOS/Android/PC) + changelog; documentación técnica completa (modelo, datos, funciones, PWA, notas para standalone) + auditoría integral; KPIs jerarquizados (3 principales visibles + "Ver más indicadores"); "Guardar lote" + pestaña "Mis lotes" (registro en el dispositivo) reemplazando la "Análisis de compras" de prueba; selector de destino en modo Feria con rango máx/mín de Entre Surcos; parámetros básicos/avanzados; informe PDF; cascada por hectárea; dieta de 3 insumos; modos alquiler/capitalización. La pizarra (`precios.json`) guarda por banda [peso, prom, máx, mín].)_
+_Versión actual: **v3.3**. Cambios registrados por versión en el changelog. Última actualización: 16/12/2026 — modelo alineado al simulador de recría de la empresa (campo por switches, dos indiferencias, objetivo en $/cab)._

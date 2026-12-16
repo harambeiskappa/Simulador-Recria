@@ -24,6 +24,8 @@
 
 
 
+
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
@@ -193,7 +195,7 @@ html.dark select option{background:#16211c;color:var(--ink)}
 html.dark .btbl th{background:#1b2620}
 html.dark .kpi.star{background:#16211c;border-color:var(--verde-bd)}
 html.dark .flag,html.dark .wip-banner{color:var(--ambar)}
-#formNegocio input,#formNegocio select,#quickPanel input,#quickPanel select{font-size:16px}
+#formNegocio input,#formNegocio select{font-size:16px}
 </style>
 </head>
 <body>
@@ -213,10 +215,8 @@ html.dark .flag,html.dark .wip-banner{color:var(--ambar)}
 </div>
 <div class="wrap">
 <div class="view active" id="sim">
-  <div class="modetoggle"><button class="mt active" data-m="rapido">⚡ Feria</button><button class="mt" data-m="completo">Completo</button></div>
-  <div class="prelim">Resultados preliminares — valores de referencia alineados al simulador de la empresa; revisar carga y suplementación.</div>
-  <div id="quickPanel"></div>
-  <div id="fullPanel" hidden>
+  <div class="prelim">Resultados preliminares — valores de referencia alineados al simulador de la empresa; revisar carga y aumento diario.</div>
+  <div id="fullPanel">
   <div class="secttl">1 · Cargá los datos</div>
   <div class="grid2">
     <div class="card"><div class="hd"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/></svg>Datos del negocio</div>
@@ -267,7 +267,7 @@ html.dark .flag,html.dark .wip-banner{color:var(--ambar)}
 </div>
 </div>
 <script>
-const APP_VER="v3.3";
+const APP_VER="v3.5";
 (function(){try{var t=localStorage.getItem("recriaTheme");if(t==="dark"||(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}})();
 /* ===== PRECIOS-INICIO (lo actualiza la tarea diaria) ===== */
 const PIZ_FECHA="14/12/2026 · maíz Rosario 10/12 (Cámara Arbitral BCR) · invernada boletín CACG N°12 (nov-26) · novillo CACG nov-26";
@@ -298,27 +298,47 @@ function exportLotes(){
 }
 function bandOf(w,t){let r=t[0];for(const x of t){if(x[0]<=w)r=x;}return r;}
 function vlook(w,t){/* precio = promedio de banda; interpolamos por el punto medio de cada banda */ const m=t.map((p,i)=>[i<t.length-1?(p[0]+t[i+1][0])/2:p[0]+15,p[1]]); if(w<=m[0][0])return m[0][1]; for(let i=0;i<m.length-1;i++){if(w>=m[i][0]&&w<m[i+1][0])return m[i][1]+(m[i+1][1]-m[i][1])*(w-m[i][0])/(m[i+1][0]-m[i][0]);} return m[m.length-1][1];}
-const PARAMS={aum:0.4,tasa:0.19,plzc:30,plzv:30,base:"Compra + Costos",mortMes:0.003,
-  tcUSD:1450,alqKg:75,alqNov:5300,carAlq:4.5,carInvSin:3.3,carInvCon:11.3,carAlf:7.5,
+/* Mortandad real por campo (% por mes, últimos 12 meses) — foto del simulador de la empresa al 16/12/2026.
+   null = dato "a confirmar" (no se usa). Si cambian, se editan acá. */
+const MORT_FECHA="16/12/2026";
+const MORT_CAMPOS={
+  "El Descanso":{total:0.26,machos:0.29,hembras:null},
+  "La Cucuca":{total:1.88,machos:1.77,hembras:2.02},
+  "El Coloradito":{total:0.60,machos:null,hembras:1.14}
+};
+const MORT_SIN_DATO=["La Panchita","San Antonio","El Durazno","El Rincón","San Juan","El Triángulo"];
+function mortCampo(N,P){ const c=MORT_CAMPOS[N.campoMort]; if(!c) return {pct:P.mortMes,fuente:"manual"};
+  const k=N.categ==="Machos"?"machos":"hembras"; if(c[k]!=null) return {pct:c[k]/100,fuente:N.campoMort+" · "+k};
+  if(c.total!=null) return {pct:c.total/100,fuente:N.campoMort+" · total"}; return {pct:P.mortMes,fuente:"manual"}; }
+const PARAMS={aum:0.4,escPct:0.0625,aumSupl:0.5,tasa:0.19,plzc:30,plzv:30,base:"Compra + Costos",mortMes:0.003,
+  tcUSD:1450,alqKg:75,alqNov:5300,oportKg:55,carAlq:4.5,carInvSin:3.3,carInvCon:11.3,carAlf:7.5,
   vAvion:32,vCentUSD:0.656,vCentKg:55,vMant:1,vPctGan:0.75,aSiembra:54,aSemKg:22,aSemUSD:8.5,aFosKg:40,aFosUSDt:805,aDur:4,aMant:2,fumUSD:5,insUSD:27,herUSD:32,
-  consMS:0.028,pctsupl:1,markupSupl:0.05,pMaiz:227761,pSilo:172652,pNucleo:409050,rMaiz:10,rSilo:85,rNucleo:5,msMaiz:87,msSilo:50,msNucleo:97.5,hotel:0,san:7500,
+  consMS:0.028,pctsupl:1,markupSupl:0.05,contraflete:63181,flete90:20942,relSilo:0.63945,pNucleo:409050,rMaiz:10,rSilo:85,rNucleo:5,msMaiz:87,msSilo:50,msNucleo:97.5,hotel:0,san:7500,
   comc:0.03,comv:0.03,gui:1725,desb:0,desbv:0,deco:0,pctPropia:1,comVend:0.025,margSan:0.20,margFlete:0.20,
   tarifa:3000,cfijo:0,jcomp:12000,jvent:12000,ivavh:0.105,ivach:0.105,ivaf:0.21,ivas:0.21,mni:224000,alic:0.02};
 const NEG={categ:"Machos",modo:"Por peso",ent:200,sal:300,dias_in:250,pag:5700,alq:true,inv:false,alf:false,supl:false,diasSupl:0,car:0,
-  dest:"TRANSFERENCIA",psalin:0,objCab:0,kmi:150,kms:30};
+  dest:"TRANSFERENCIA",psalin:0,objCab:0,kmi:150,kms:30,campoMort:"Manual"};
 /* Campo por switches: alquiler (excluye los otros) · verdeo de invierno · alfalfa (combinables) · suplementación (solo verdeo solo) */
 function campoSw(N){ const alq=!!N.alq||(!N.inv&&!N.alf); const inv=!alq&&!!N.inv, alf=!alq&&!!N.alf; return {alq,inv,alf,supl:!!N.supl&&inv&&!alf}; }
 function campoNombre(N){ const s=campoSw(N); return s.alq?"Alquiler":(s.inv&&s.alf?"Verdeo + alfalfa":(s.inv?"Verdeo de invierno":"Alfalfa"))+(s.supl?" · suplementa":""); }
 function cargaDef(N,P){ const s=campoSw(N); return s.alq?P.carAlq:(s.inv&&s.alf?Math.max(P.carInvSin,P.carAlf):(s.inv?(s.supl?P.carInvCon:P.carInvSin):P.carAlf)); }
 function calc(N,P){
   const tbl=N.categ==="Machos"?PIZ.machos:PIZ.hembras;
-  const dias=N.modo==="Por días"?N.dias_in:(N.sal-N.ent)/P.aum;
-  const salef=N.modo==="Por días"?N.ent+P.aum*N.dias_in:N.sal;
-  const kgp=salef-N.ent;
   const sw=campoSw(N), inv=N.dest==="INVERNADA";
+  // Días y peso de salida: a pasto engorda P.aum; los días suplementados, P.aumSupl
+  let dias, salef, dsupl=0;
+  const aumS=sw.supl?P.aumSupl:P.aum;
+  if(N.modo==="Por días"){ dias=N.dias_in; dsupl=sw.supl?(N.diasSupl>0?Math.min(N.diasSupl,dias):dias):0; salef=N.ent+aumS*dsupl+P.aum*(dias-dsupl); }
+  else { salef=N.sal; const kg=N.sal-N.ent;
+    if(sw.supl&&!(N.diasSupl>0)){ dias=kg/aumS; dsupl=dias; }
+    else if(sw.supl){ const kgS=aumS*N.diasSupl; if(kgS>=kg){ dias=kg/aumS; dsupl=dias; } else { dsupl=N.diasSupl; dias=dsupl+(kg-kgS)/P.aum; } }
+    else dias=kg/P.aum; }
+  const kgp=salef-N.ent;
   const flei=(N.kmi*P.tarifa+P.cfijo)/P.jcomp, fles=(N.kms*P.tarifa)/P.jvent;
   const totParts=P.rMaiz+P.rSilo+P.rNucleo;
-  const costoDietaTon=totParts>0?(P.pMaiz*P.rMaiz+P.pSilo*P.rSilo+P.pNucleo*P.rNucleo)/totParts:0;
+  // Insumos derivados del maíz pizarra (como el simulador de la empresa): maíz puesto = pizarra − contraflete + flete; silo = pizarra × relación
+  const maizPiz=(P.maizPiz!=null?P.maizPiz:PIZ.maiz), pMaiz=maizPiz-P.contraflete+P.flete90, pSilo=maizPiz*P.relSilo;
+  const costoDietaTon=totParts>0?(pMaiz*P.rMaiz+pSilo*P.rSilo+P.pNucleo*P.rNucleo)/totParts:0;
   const msDieta=totParts>0?(P.msMaiz*P.rMaiz+P.msSilo*P.rSilo+P.msNucleo*P.rNucleo)/totParts:0;
   const consTCpv=msDieta>0?P.consMS/(msDieta/100):0;
   const pesoProm=(N.ent+salef)/2;
@@ -326,21 +346,21 @@ function calc(N,P){
   const verdImplUSD=(P.vAvion+P.vCentUSD*P.vCentKg)*P.vPctGan, verdMantUSD=P.vMant*(P.insUSD+P.fumUSD)*P.vPctGan, verdUSD=verdImplUSD+verdMantUSD;
   const alfImplUSD=P.aDur>0?(P.aSiembra+P.aSemKg*P.aSemUSD+P.aFosKg*P.aFosUSDt/1000)/P.aDur:0, alfMantUSD=P.aMant*(P.insUSD+P.herUSD+P.fumUSD), alfUSD=alfImplUSD+alfMantUSD;
   const campoUSD=sw.alq?0:(sw.inv&&sw.alf?verdImplUSD+alfUSD:(sw.inv?verdUSD:alfUSD));
-  const alqHa=sw.alq?P.alqKg*P.alqNov:0;
-  const campoHa=campoUSD*P.tcUSD+alqHa;
+  const alqHa=sw.alq?P.alqKg*P.alqNov:0, oportHa=sw.alq?0:P.oportKg*P.alqNov;
+  const campoHa=campoUSD*P.tcUSD+alqHa+oportHa;
   const carAuto=cargaDef(N,P), car=N.car>0?N.car:carAuto;
   const atot=(campoHa/car/365)*dias;
-  const dsupl=sw.supl?(N.diasSupl>0?Math.min(N.diasSupl,dias):dias):0;
   const stot=pesoProm*consTCpv*P.pctsupl*dsupl*(costoDietaTon/1000)*(1+P.markupSupl), hot=dias*P.hotel, cp=atot+stot+hot+P.san;
   // Salida: pizarra por peso, editable
   const pPiz=vlook(salef,tbl), psal=N.psalin>0?N.psalin:pPiz;
-  const mortc=P.mortMes*dias/30;
+  const mc=mortCampo(N,P), mortMes=mc.pct, mortc=mortMes*dias/30;
   const cnkg=N.pag*(1+P.desb+P.comc)+flei, cn=cnkg*N.ent;
-  const kgv=salef*(1-mortc)*(1-P.desbv);
+  const kgv=salef*(1-P.desbv);
   const gv=inv?psal*(P.comv+P.deco)+fles+P.gui/kgv:0;
   const vnkg=psal-gv, vn=vnkg*kgv;
-  const mort=salef*(1-(1-mortc)*(1-P.desbv))*vnkg;
-  const res=vn-cn-cp;
+  // Mortandad como línea de costo: cabezas que se pierden (peso promedio × % del ciclo) valuadas al promedio de compra neta y venta neta
+  const mB=pesoProm*mortc/2, mort=mB*(vnkg+cnkg);
+  const res=vn-cn-mort-cp;
   const diasf=Math.max(0,dias-P.plzc+P.plzv), rf=P.tasa/365*diasf;
   const cap=P.base==="Solo compra"?cn:cn+cp, fin=rf*cap, rescf=res-fin;
   const retg=Math.max(0,vn-P.mni)*P.alic;
@@ -349,21 +369,24 @@ function calc(N,P){
   const ivap=ivadf-ivacf;
   // Indiferencias: resultado económico = objetivo (veredicto) y cubriendo el costo financiero
   const obj=Math.max(0,N.objCab||0), kc=1+P.desb+P.comc;
-  const indif=((vn-obj-cp)/N.ent-flei)/kc;
-  const Kf=P.base==="Solo compra"?1:(1+rf); const indifcf=(((vn-obj-cp*Kf)/((1+rf)*N.ent))-flei)/kc;
+  // Indiferencias: el resultado es lineal en el precio de compra (también la mortandad, que se valúa con la compra neta)
+  const mA=mB*vnkg;
+  const indif=(((vn-cp-mA-obj)/(N.ent+mB))-flei)/kc;
+  const Kc=P.base==="Solo compra"?0:rf*cp; const indifcf=(((vn-cp-mA-Kc-obj)/(N.ent*(1+rf)+mB))-flei)/kc;
   const estado=N.pag<=indif?"Dentro":"Por encima";
   const relrepo=psal>0?N.pag/psal:0;
   const rt=(cn+cp)!==0?res/(cn+cp):0;
   const tea=Math.pow(1+rt,365/dias)-1, ciclos=365/dias;
   const rescom=N.ent*(vnkg-cnkg), resprod=res-rescom;
   const consTCdia=sw.supl?pesoProm*consTCpv*P.pctsupl:0, totalTC=consTCdia*dsupl;
-  const ventaInd = inv ? ((((cn+cp+obj)/kgv)+fles+P.gui/kgv)/(1-P.comv-P.deco)) : (cn+cp+obj)/kgv;
-  const racionInd = totalTC>0 ? (vn-obj-cn-atot-hot-P.san)/totalTC : 0;
+  const vnkgInd=(obj+cn+cp+mB*cnkg)/(kgv-mB);
+  const ventaInd = inv ? ((vnkgInd+fles+P.gui/kgv)/(1-P.comv-P.deco)) : vnkgInd;
+  const racionInd = totalTC>0 ? (vn-obj-cn-mort-atot-hot-P.san)/totalTC : 0;
   // Consolidado: márgenes que quedan en el grupo si la consignataria y los servicios son propios
   const hpComCompra=N.pag*P.comc*N.ent, hpComVenta=inv?psal*P.comv*kgv:0, hpVendedor=N.pag*N.ent*P.comVend;
   const hpDieta=stot-(stot/(1+P.markupSupl)), hpSan=P.san*P.margSan, hpFletes=(flei*N.ent+(inv?fles*salef:0))*P.margFlete;
   const hpTotal=hpComCompra+hpComVenta+hpVendedor+hpDieta+hpSan+hpFletes; const pctPropia=(P.pctPropia==null?1:P.pctPropia); const hpAplicado=hpTotal*pctPropia, resConsol=res+hpAplicado;
-  return {dias,salef,kgp,flei,fles,cp,atot,stot,hot,sw,campoHa,campoUSD,alqHa,verdUSD,alfUSD,car,carAuto,dsupl,pPiz,psal,mortc,cnkg,cn,kgv,gv,vnkg,vn,mort,res,diasf,rf,fin,rescf,consTCdia,totalTC,ventaInd,racionInd,costoDietaTon,msDieta,
+  return {mortMes,mortFuente:mc.fuente,dias,salef,kgp,flei,fles,cp,atot,stot,hot,sw,campoHa,campoUSD,alqHa,oportHa,pMaiz,pSilo,maizPiz,verdUSD,alfUSD,car,carAuto,dsupl,pPiz,psal,mortc,cnkg,cn,kgv,gv,vnkg,vn,mort,res,diasf,rf,fin,rescf,consTCdia,totalTC,ventaInd,racionInd,costoDietaTon,msDieta,
     retg,ivap,obj,indif,indifcf,estado,relrepo,rt,tea,ciclos,resanual:res*ciclos,costokg:kgp?cp/kgp:0,rescom,resprod,hpComCompra,hpComVenta,hpVendedor,hpDieta,hpSan,hpFletes,hpTotal,pctPropia,hpAplicado,resConsol};
 }
 const f0=v=>"$ "+Math.round(v).toLocaleString("es-AR");
@@ -390,6 +413,10 @@ function renderNegocio(){
     h+=`<div class="field-help">Ración al ${Math.round(PARAMS.pctsupl*100)} % del consumo a voluntad (${(PARAMS.consMS*100).toFixed(1).replace(".",",")} % del peso vivo en materia seca). En 0, se suplementa todo el ciclo.</div>`; }
   h+=`<div class="field"><label>Carga<span class="u">cab/ha</span></label><input class="num" type="number" step="0.1" data-k="car" value="${NEG.car>0?NEG.car:''}" placeholder="${String(R.carAuto).replace('.',',')} (auto)"></div>`;
   h+=`<div class="field-help">Vacío = carga por defecto de este tipo de campo (${String(R.carAuto).replace('.',',')} cab/ha). Cargá otra si el campo da más o menos.</div>`;
+  { const k=NEG.categ==="Machos"?"machos":"hembras", lab=n=>{ const c=MORT_CAMPOS[n]; const v=c[k]!=null?c[k]:c.total; return n+" · "+v.toFixed(2).replace(".",",")+" %/mes"; };
+    const opts=[["Manual","Manual · "+(PARAMS.mortMes*100).toFixed(2).replace(".",",")+" %/mes"]].concat(Object.keys(MORT_CAMPOS).map(n=>[n,lab(n)]));
+    h+=`<div class="field"><label>Campo (mortandad)</label><select data-k="campoMort">${opts.map(o=>`<option value="${o[0]}" ${o[0]===NEG.campoMort?"selected":""}>${o[1]}</option>`).join("")}</select></div>`;
+    h+=`<div class="field-help">Mortandad real de cada campo (últimos 12 meses, por ${k}; datos al ${MORT_FECHA}). ${MORT_SIN_DATO.join(", ")} no tienen un dato confiable: usá Manual.</div>`; }
   h+=sel("dest","Destino de salida",["TRANSFERENCIA","INVERNADA"],NEG.dest);
   h+=`<div class="field-help">${({INVERNADA:"Vendés la invernada a un tercero: precio de salida menos comisión, flete y guías.",TRANSFERENCIA:"Pasa al feedlot propio para terminar el engorde y subir de categoría (TM→NOV, TH→VQ, VQ→VA). Sin gastos de venta. Es el camino más común."})[NEG.dest]}</div>`;
   h+=`<div class="field"><label>Precio de salida<span class="u">$/kg vivo</span></label><input class="num" type="number" step="10" data-k="psalin" value="${NEG.psalin>0?NEG.psalin:''}" placeholder="${Math.round(R.pPiz)} (pizarra)"></div>`;
@@ -421,14 +448,17 @@ function inp(k,label,u,val,step){return `<div class="field"><label>${label}<span
 function sel(k,label,opts,cur){return `<div class="field"><label>${label}</label><select data-k="${k}">${opts.map(o=>`<option ${o===cur?"selected":""}>${o}</option>`).join("")}</select></div>`;}
 const PBASIC=[
   ["NEGOCIO"],
-  ["aum","Aumento diario<sup class='rev'>*</sup>","kg/d",0.05],
-  ["mortMes","Mortandad mensual<sup class='rev'>*</sup>","%/mes",0.05,true],
+  ["aum","Aumento diario a pasto<sup class='rev'>*</sup>","kg/d",0.05],
+  ["aumSupl","Aumento diario suplementando<sup class='rev'>*</sup>","kg/d",0.05],
+  ["mortMes","Mortandad mensual (manual)<sup class='rev'>*</sup>","%/mes",0.05,true],
+  ["escPct","Escenarios: ± aumento diario","%",0.25,true],
   ["san","Sanidad<sup class='rev'>*</sup>","$/cab",500],
   ["tasa","Tasa anual (TNA)<sup class='rev'>*</sup>","%",1,true],
   ["tcUSD","Dólar<sup class='rev'>*</sup>","$/USD",10],
   ["ALQUILER DE CAMPO"],
   ["alqKg","Alquiler<sup class='rev'>*</sup>","kg nov/ha/año",5],
   ["alqNov","$ novillo arrendamiento<sup class='rev'>*</sup>","$/kg",50],
+  ["oportKg","Costo de oportunidad campo propio<sup class='rev'>*</sup>","kg nov/ha/año",5],
   ["CARGA POR DEFECTO (cab/ha)"],
   ["carAlq","Alquiler","cab/ha",0.1],
   ["carInvSin","Verdeo sin suplementar","cab/ha",0.1],
@@ -436,8 +466,9 @@ const PBASIC=[
   ["carAlf","Alfalfa","cab/ha",0.1],
   ["SUPLEMENTACIÓN"],
   ["pctsupl","% del consumo a voluntad<sup class='rev'>*</sup>","%",5,true],
-  ["pMaiz","Maíz puesto<sup class='rev'>*</sup>","$/ton",1000],
-  ["pSilo","Silo<sup class='rev'>*</sup>","$/ton",1000],
+  ["contraflete","Contraflete maíz<sup class='rev'>*</sup>","$/ton",500],
+  ["flete90","Flete maíz (90 km)<sup class='rev'>*</sup>","$/ton",500],
+  ["relSilo","Relación silo / maíz<sup class='rev'>*</sup>","coef.",0.01],
   ["pNucleo","Núcleo<sup class='rev'>*</sup>","$/ton",1000]
 ];
 const PADV=[
@@ -468,11 +499,12 @@ function pfield(d){
 }
 function renderParams(){
   const c=document.getElementById("formParams");
-  c.innerHTML=`<div class="pgrid">${PBASIC.map(pfield).join("")}</div>`+
+  const Rp=calc(NEG,PARAMS);
+  c.innerHTML=`<div class="pgrid">${PBASIC.map(pfield).join("")}</div>`+`<div class="field-help" id="insDeriv" style="margin:8px 0 4px">Con el maíz pizarra de hoy (${f0(Rp.maizPiz)}/t): maíz puesto ${f0(Rp.pMaiz)}/t · silo ${f0(Rp.pSilo)}/t · ración ${f0(Rp.costoDietaTon)}/t tal cual.</div>`+
     `<details class="advparams"><summary><span>Mostrar parámetros avanzados (finos)</span><span class="ch">▾</span></summary><div class="pgrid">${PADV.map(pfield).join("")}</div></details>`;
   c.querySelectorAll("input").forEach(el=>el.addEventListener("input",e=>{
     let k=e.target.dataset.pk, v=parseFloat(e.target.value.replace(",","."))||0;
-    PARAMS[k]=e.target.dataset.pct==="1"?v/100:v; renderNegocio(); renderAll();
+    PARAMS[k]=e.target.dataset.pct==="1"?v/100:v; renderNegocio(); renderAll(); const Rp=calc(NEG,PARAMS), ide=document.getElementById("insDeriv"); if(ide) ide.textContent="Con el maíz pizarra de hoy ("+f0(Rp.maizPiz)+"/t): maíz puesto "+f0(Rp.pMaiz)+"/t · silo "+f0(Rp.pSilo)+"/t · ración "+f0(Rp.costoDietaTon)+"/t tal cual.";
   }));
   c.querySelectorAll("select").forEach(el=>el.addEventListener("change",e=>{PARAMS[e.target.dataset.pk]=e.target.value;renderNegocio();renderAll();}));
 }
@@ -577,76 +609,7 @@ function generateReport(mode){
     },'image/png');
   }).catch(function(){ if(document.body.contains(sheet))document.body.removeChild(sheet); alert('No se pudo generar el informe.'); });
 }
-function setMode(m){
-  document.querySelectorAll(".mt").forEach(b=>b.classList.toggle("active",b.dataset.m===m));
-  const q=document.getElementById("quickPanel"),fu=document.getElementById("fullPanel"); if(!q||!fu)return;
-  if(m==="rapido"){ fu.hidden=true; q.hidden=false; renderQuick(); }
-  else { q.hidden=true; fu.hidden=false; renderNegocio(); renderComercial(); renderAll(); }
-}
-function renderQuick(){
-  const c=document.getElementById("quickPanel"); if(!c)return;
-  const sw=campoSw(NEG);
-  c.innerHTML=`
-   <div class="card" style="padding:18px">
-     <div class="qrow">
-       <div><label class="qlb">Categoría</label><div class="seg" id="qcat">${["Machos","Hembras"].map(o=>`<button class="sgb ${NEG.categ===o?'active':''}" data-cat="${o}">${o}</button>`).join("")}</div></div>
-       <div><label class="qlb">Peso de ingreso</label><div class="qinput"><input id="qpeso" class="num" type="number" step="5" value="${Math.round(NEG.ent)}"><span class="qu">kg</span></div></div>
-     </div>
-     <div class="qchips"><button class="qchip" data-w="140">140</button><button class="qchip" data-w="160">160</button><button class="qchip" data-w="180">180</button><button class="qchip" data-w="200">200</button><button class="qchip" data-w="220">220</button><button class="qchip" data-w="240">240</button><button class="qchip" data-w="260">260</button></div>
-     <div style="margin-top:13px"><label class="qlb">Campo</label><div class="seg" id="qcampo"><button class="sgb ${sw.alq?'active':''}" data-sw="alq">Alquiler</button><button class="sgb ${sw.inv?'active':''}" data-sw="inv">Verdeo</button><button class="sgb ${sw.alf?'active':''}" data-sw="alf">Alfalfa</button></div></div>
-     <div style="margin-top:13px"><label class="qlb">Destino de salida</label><div class="seg" id="qdest">${[["TRANSFERENCIA","Transferencia"],["INVERNADA","Invernada"]].map(d=>`<button class="sgb ${NEG.dest===d[0]?'active':''}" data-dest="${d[0]}">${d[1]}</button>`).join("")}</div></div>
-     <div style="margin-top:16px;text-align:center;background:var(--green);color:#fff;border-radius:12px;padding:18px 16px">
-       <div style="font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#bcd2c4">Máximo a pagar · indiferencia</div>
-       <div id="qmaxmu" style="font-size:36px;font-weight:800;margin-top:2px;color:#ffd98a">—</div>
-       <div id="qsub" style="font-size:12px;color:#bcd2c4;margin-top:3px"></div>
-       <div id="qcf" style="font-size:12.5px;color:#fff;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18)"></div>
-     </div>
-     <div class="qrow" style="margin-top:12px;align-items:end">
-       <div><label class="qlb">Objetivo de ganancia <span style="color:var(--muted);font-weight:400">(opcional)</span></label><div class="qinput"><input id="qobj" class="num" type="number" step="5000" min="0" placeholder="0" value="${NEG.objCab||''}"><span class="qu">$/cab</span></div></div>
-       <div class="qmini"><div class="l">Carga</div><div class="v" id="qcarga">—</div></div>
-     </div>
-     <div class="qrow" style="margin-top:12px">
-       <div class="qmini"><div class="l">Mercado hoy</div><div class="v" id="qmercado">—</div><div class="l" id="qrango" style="margin-top:3px;font-size:10.5px"></div></div>
-       <div class="qmini"><div class="l">Margen vs mercado</div><div class="v" id="qmargen">—</div></div>
-     </div>
-     <div id="qcierra" style="margin-top:11px;font-size:13px;font-weight:700;text-align:center"></div>
-     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:13px">
-       <label class="qlb">¿Cuánto te piden? <span style="color:var(--muted);font-weight:400">(opcional)</span></label>
-       <div class="qinput"><input id="qpag" class="num" type="number" step="10" placeholder="—" value="${NEG.pag||''}"><span class="qu">$/kg</span></div>
-       <div id="qverdict" style="margin-top:9px"></div>
-       <button class="sharebtn" onclick="saveLote()" style="background:var(--accent);margin-top:12px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Guardar lote</button>
-     </div>
-   </div>`;
-  c.querySelectorAll("#qcat .sgb").forEach(b=>b.addEventListener("click",()=>{NEG.categ=b.dataset.cat; c.querySelectorAll("#qcat .sgb").forEach(x=>x.classList.toggle("active",x.dataset.cat===NEG.categ)); updateQuick(); renderAll();}));
-  c.querySelector("#qpeso").addEventListener("input",e=>{NEG.ent=parseFloat(e.target.value)||0; updateQuick(); renderAll();});
-  c.querySelectorAll(".qchip").forEach(b=>b.addEventListener("click",()=>{NEG.ent=+b.dataset.w; const qp=c.querySelector("#qpeso"); if(qp)qp.value=NEG.ent; updateQuick(); renderAll();}));
-  c.querySelector("#qpag").addEventListener("input",e=>{NEG.pag=parseFloat(e.target.value)||0; updateQuick(); renderAll();});
-  c.querySelector("#qobj").addEventListener("input",e=>{NEG.objCab=Math.max(0,parseFloat(e.target.value.replace(",","."))||0); updateQuick(); renderAll();});
-  c.querySelectorAll("#qcampo .sgb").forEach(b=>b.addEventListener("click",()=>{setCampo(b.dataset.sw); const s=campoSw(NEG); c.querySelectorAll("#qcampo .sgb").forEach(x=>x.classList.toggle("active",!!s[x.dataset.sw])); updateQuick(); renderAll();}));
-  c.querySelectorAll("#qdest .sgb").forEach(b=>b.addEventListener("click",()=>{NEG.dest=b.dataset.dest; c.querySelectorAll("#qdest .sgb").forEach(x=>x.classList.toggle("active",x.dataset.dest===NEG.dest)); updateQuick(); renderAll();}));
-  updateQuick();
-}
-function updateQuick(){
-  const c=document.getElementById("quickPanel"); if(!c||c.hidden)return;
-  const R=calc(NEG,PARAMS); const tbl=NEG.categ==="Machos"?PIZ.machos:PIZ.hembras;
-  const mercado=vlook(NEG.ent,tbl); const margen=R.indif-mercado; const cierra=mercado<=R.indif;
-  const S=(id,v)=>{const e=document.getElementById(id); if(e)e.innerHTML=v;};
-  S("qmaxmu", f0(R.indif)+" <span style='font-size:15px'>/kg</span>");
-  const dst={INVERNADA:"invernada",TRANSFERENCIA:"transferencia"}[NEG.dest]||String(NEG.dest).toLowerCase();
-  S("qsub", NEG.categ+" · "+Math.round(NEG.ent)+" → "+Math.round(R.salef)+" kg · "+campoNombre(NEG).toLowerCase()+" · "+dst+(R.obj>0?" · objetivo "+f0(R.obj)+"/cab":""));
-  S("qcf", "Cubriendo el costo financiero ("+fp(PARAMS.tasa)+" TNA): <b style='color:#ffd98a'>"+f0(R.indifcf)+" /kg</b>");
-  S("qcarga", String(R.car).replace(".",",")+" cab/ha");
-  S("qmercado", f0(mercado)+" /kg"); { const bd=bandOf(NEG.ent,tbl); const qr=document.getElementById("qrango"); if(qr) qr.innerHTML=(bd&&bd[2]!=null)?("rango "+f0(bd[3])+"–"+f0(bd[2])):""; }
-  const qm=document.getElementById("qmargen"); if(qm){qm.innerHTML=f0p(margen)+" /kg"; qm.style.color=cierra?"var(--verde)":"var(--rojo)";}
-  const qc=document.getElementById("qcierra"); if(qc){qc.innerHTML=cierra?"✓ A precio de mercado de hoy, la compra cierra":"✗ A precio de mercado de hoy, está caro"; qc.style.color=cierra?"var(--verde)":"var(--rojo)";}
-  const qv=document.getElementById("qverdict");
-  if(qv){ if(NEG.pag>0){
-    const niv = NEG.pag<=R.indif ? 'verde' : 'rojo', cfok=NEG.pag<=R.indifcf;
-    const vq={verde:{c:"var(--verde)",t:"✓ Dentro de la indiferencia — "+f0(R.indif-NEG.pag)+"/kg por debajo"},
-      rojo:{c:"var(--rojo)",t:"✗ Por encima de la indiferencia — "+f0(NEG.pag-R.indif)+"/kg por encima"}}[niv];
-    qv.innerHTML=`<div style='text-align:center;font-weight:800;font-size:13.5px;line-height:1.35;color:${vq.c}'>${vq.t}</div><div style='text-align:center;font-size:12px;margin-top:4px;color:${cfok?"var(--verde)":"var(--rojo)"}'>${cfok?"✓ También cubre el costo financiero":"✗ No cubre el costo financiero"}</div>`; } else qv.innerHTML=""; }
-}
-function toggleTheme(){ var d=document.documentElement.classList.toggle("dark"); try{localStorage.setItem("recriaTheme",d?"dark":"light");}catch(e){} if(typeof renderAll==="function")renderAll(); if(typeof updateQuick==="function")updateQuick(); }
+function toggleTheme(){ var d=document.documentElement.classList.toggle("dark"); try{localStorage.setItem("recriaTheme",d?"dark":"light");}catch(e){} if(typeof renderAll==="function")renderAll(); }
 function checkUpdate(){
   try{ if("serviceWorker" in navigator){ navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});}); } }catch(e){}
   setTimeout(function(){ location.reload(); },500);
@@ -655,7 +618,7 @@ function setPizFecha(str){
   const el=document.getElementById("pizFecha"); if(!el)return; el.textContent=str;
   try{ const mm=String(str).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(mm){ const d=new Date(+mm[3],+mm[2]-1,+mm[1]); const dias=Math.floor((Date.now()-d.getTime())/86400000); if(dias>10){ el.innerHTML=str+' <span style="color:#ffd27a">· ⚠ '+dias+' días</span>'; } } }catch(e){}
 }
-const STATE_VER="3.3";
+const STATE_VER="3.5";
 function loadState(){ try{ const s=JSON.parse(localStorage.getItem("recriaEstado")||"null"); if(!s)return;
   if(s.v===STATE_VER){ if(s.NEG)Object.assign(NEG,s.NEG); if(s.PARAMS)Object.assign(PARAMS,s.PARAMS); }
   else if(s.NEG){ ["categ","ent","sal","dias_in","pag","kmi","kms"].forEach(k=>{ if(s.NEG[k]!=null) NEG[k]=s.NEG[k]; }); } /* versión anterior: se conservan los datos del lote, los parámetros vuelven a los nuevos valores */
@@ -708,7 +671,23 @@ function renderAll(){
         kpi("Indiferencia con costo financiero",f0(R.indifcf),"máx a pagar para cubrir también la tasa",false,'')+
         kpi("Consolidado del grupo",f0p(R.resConsol),"ganadería + comisiones de la consignataria propia",false,R.resConsol>=0?'pos':'neg')+
       '</div></details>';
+  document.getElementById("kpis").insertAdjacentHTML("beforeend",escenariosHTML());
   renderDetalle(R); renderPiz(R); renderBacktest(); renderSens();
+}
+function escenariosHTML(){
+  const e=PARAMS.escPct||0, esc=[["Pesimista",1-e],["Base",1],["Optimista",1+e]];
+  const rs=esc.map(([n,f])=>({f,R:calc(NEG,{...PARAMS,aum:PARAMS.aum*f,aumSupl:PARAMS.aumSupl*f})}));
+  const pn=v=>v>=0?'pos':'neg';
+  const row=(l,fn,cl)=>`<tr><td class="l">${l}</td>${rs.map(x=>`<td class="num ${cl?cl(x):''}">${fn(x)}</td>`).join("")}</tr>`;
+  return `<div class="card" style="margin-top:14px"><div class="hd"><span class="pin"></span>Escenarios · aumento diario ±${(e*100).toFixed(2).replace(".",",")} %</div><div class="bd"><div class="btbl"><table>
+    <tr><th class="l"></th>${esc.map(x=>`<th>${x[0]}</th>`).join("")}</tr>
+    ${row("Aumento diario a pasto",x=>(PARAMS.aum*x.f).toFixed(2).replace(".",",")+" kg/d")}
+    ${row("Días",x=>Math.round(x.R.dias))}
+    ${row("Resultado / cab",x=>f0p(x.R.res),x=>pn(x.R.res))}
+    ${row("Resultado c/ costo financiero",x=>f0p(x.R.rescf),x=>pn(x.R.rescf))}
+    ${row("Indiferencia",x=>f0(x.R.indif),x=>NEG.pag<=x.R.indif?'pos':'neg')}
+    ${row("Indiferencia c/ costo financiero",x=>f0(x.R.indifcf),x=>NEG.pag<=x.R.indifcf?'pos':'neg')}
+  </table></div><p class="note">Solo cambia el aumento diario (a pasto y suplementando): engordar más rápido baja días, campo, suplementación, mortandad y costo financiero. Precios sin cambios. Verde = lo pagado queda dentro.</p></div></div>`;
 }
 function kpi(l,v,n,star,cls){return `<div class="kpi ${star?'star':''} ${cls||''}"><div class="l">${star?'<span class="st">★</span>':''}${l}</div><div class="v num">${v}</div><div class="n">${n}</div></div>`;}
 function gaugeSVG(pag,indif){
@@ -729,13 +708,14 @@ function gaugeSVG(pag,indif){
 }
 function renderPiz(R){
   const tbl=NEG.categ==="Machos"?PIZ.machos:PIZ.hembras;
-  const pEnt=vlook(NEG.ent,tbl), pSal=vlook(R.salef,tbl);
+  const pEnt=vlook(NEG.ent,tbl), pSal=vlook(R.salef,tbl), bd=bandOf(NEG.ent,tbl), marg=R.indif-pEnt, cierra=marg>=0;
   document.getElementById("pizPanel").innerHTML=`
   <div class="card"><div class="hd"><span class="pin"></span>Pizarra de referencia · ${PIZ_FECHA}</div>
   <div class="bd"><div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px">
     ${chip("Maíz",f0(PIZ.maiz)+" /t")}${chip("Novillo gordo",f0(PIZ.novillo)+" /kg")}
-    ${chip(NEG.categ+" "+Math.round(NEG.ent)+" kg",f0(pEnt)+" /kg")}${chip("Salida "+Math.round(R.salef)+" kg",f0(pSal)+" /kg")}
-  </div>${curveSVG(tbl,NEG.ent,R.salef)}</div></div>`;
+    ${chip("Mercado hoy · "+NEG.categ.toLowerCase()+" "+Math.round(NEG.ent)+" kg",f0(pEnt)+" /kg"+((bd&&bd[2]!=null)?"<div style='font-size:10px;color:var(--muted);font-weight:500'>rango "+f0(bd[3])+"–"+f0(bd[2])+"</div>":""))}${chip("Salida "+Math.round(R.salef)+" kg",f0(pSal)+" /kg")}
+  </div>
+  <div style="margin:-2px 0 12px;font-size:13px;font-weight:700;color:${cierra?'var(--verde)':'var(--rojo)'}">${cierra?'✓':'✗'} Indiferencia vs mercado de hoy: ${f0p(marg)} /kg — ${cierra?'a precio de mercado la compra cierra':'a precio de mercado está caro'}</div>${curveSVG(tbl,NEG.ent,R.salef)}</div></div>`;
 }
 function chip(l,v){return `<div style="background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 11px;flex:1;min-width:96px"><div style="font-size:10px;color:var(--muted)">${l}</div><div style="font-weight:700;font-size:13px" class="num">${v}</div></div>`;}
 function curveSVG(tbl,ent,exit){
@@ -771,16 +751,17 @@ function renderDetalle(R){
   const usd=v=>"USD "+v.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
   const sw=R.sw;
   let campoRows=L("Costo de campo ("+campoNombre(NEG).replace(" · suplementa","")+")",f0(R.atot),1,"Costo del campo por cabeza: costo por hectárea y por año ÷ carga ÷ 365 × días de recría.");
+  if(!sw.alq&&R.oportHa>0) campoRows+=L("· Costo de oportunidad del campo",PARAMS.oportKg+" kg nov/ha × "+f0(PARAMS.alqNov)+" = "+f0(R.oportHa)+" /ha/año",1,"Lo que se dejaría de cobrar si el campo propio se alquilara: kilos de novillo por hectárea y por año. Se reparte por la carga, igual que el resto del campo.");
   if(sw.alq) campoRows+=L("· Alquiler",PARAMS.alqKg+" kg nov/ha × "+f0(PARAMS.alqNov)+" = "+f0(R.alqHa)+" /ha/año",1,"Alquiler del campo en kilos de novillo por hectárea y por año, al precio del novillo de arrendamiento. Con alquiler no se cobra mantenimiento.");
   if(sw.inv) campoRows+=L("· Verdeo de invierno",usd(R.verdUSD)+"/ha"+(sw.alf?" (sin su mantenimiento)":""),1,"Avión + centeno + mantenimiento (insecticida + fumigada), por la parte a cargo de ganadería, en dólares × tipo de cambio.");
   if(sw.alf) campoRows+=L("· Alfalfa",usd(R.alfUSD)+"/ha/año",1,"Implantación (siembra + semilla + fósforo) repartida en los años de duración, más los mantenimientos del año (insecticida + herbicida + fumigada).");
   if(!sw.alq) campoRows+=L("· Dólar",f0(PARAMS.tcUSD)+" /USD → "+f0(R.campoHa)+" /ha/año",1,"El costo del campo propio está en dólares y se pasa a pesos con este tipo de cambio.");
   campoRows+=L("· Carga",String(R.car).replace(".",",")+" cab/ha"+(NEG.car>0?" (manual)":" (por defecto)"),1,"Cabezas por hectárea. Reparte el costo de la hectárea entre los animales: más carga, menos costo por cabeza.");
   const c1=`<table class="dt"><tr class="sub"><td colspan="2"><b>PRODUCCIÓN</b></td></tr>
-    ${L("Días en engorde",Math.round(R.dias)+" d · "+R.ciclos.toFixed(2)+" ciclos/año",0,"Cuántos días está el animal en el campo (kilos a producir ÷ aumento diario). Define el costo de campo y el financiero.")}${L("Aumento diario (ADP)",f1(PARAMS.aum)+" kg/día",1,"Kilos que gana por día. Cuanto más alto, menos días en el campo y menos costo por cabeza.")}${L("Peso de salida efectivo",f1(R.salef)+" kg",0,"Peso al que sale el animal. Sobre esto se calcula la venta.")}${L("Kg a producir",f1(R.kgp)+" kg",0,"Kilos que gana en el campo (salida − entrada). Es lo que realmente producís.")}${sw.supl?L("Consumo ración",f1(R.consTCdia)+" kg/día · "+f0(R.totalTC)+" kg total · "+Math.round(R.dsupl)+" d",1,"Kg de ración por día y total, durante los días de suplementación."):""}
-    <tr class="sub"><td colspan="2"><b>COSTOS DE PRODUCCIÓN</b></td></tr>${campoRows}${sw.supl?L("Suplementación",f0(R.stot),1,"Costo de la ración dada (con markup): kg/día × días × precio de la dieta.")+L("· Costo dieta",f0(R.costoDietaTon)+" $/tnTC · "+R.msDieta.toFixed(1)+"% MS",1,"Precio de la ración de 3 insumos (maíz/silo/núcleo) por tonelada, y su % de materia seca."):""}${R.hot>0?L("Hotelería de campo",f0(R.hot),1,"Costo diario de manejo × días."):""}${L("Sanidad",f0(PARAMS.san),1,"Plan sanitario por cabeza: vacunas, antiparasitarios, etc.")}${L("Total costos producción",f0(R.cp),0,"Suma de todo lo que cuesta tenerlo en el campo: campo + suplementación + sanidad.")}
+    ${L("Días en engorde",Math.round(R.dias)+" d · "+R.ciclos.toFixed(2)+" ciclos/año",0,"Cuántos días está el animal en el campo (kilos a producir ÷ aumento diario). Define el costo de campo y el financiero.")}${L("Aumento diario (ADP)",(sw.supl?(PARAMS.aum.toFixed(2).replace(".",",")+" a pasto · "+PARAMS.aumSupl.toFixed(2).replace(".",",")+" suplementando"):PARAMS.aum.toFixed(2).replace(".",","))+" kg/día",1,"Kilos que gana por día. A pasto usa el aumento base; los días suplementados, el aumento con suplementación. Cuanto más alto, menos días en el campo.")}${L("Peso de salida efectivo",f1(R.salef)+" kg",0,"Peso al que sale el animal. Sobre esto se calcula la venta.")}${L("Kg a producir",f1(R.kgp)+" kg",0,"Kilos que gana en el campo (salida − entrada). Es lo que realmente producís.")}${sw.supl?L("Consumo ración",f1(R.consTCdia)+" kg/día · "+f0(R.totalTC)+" kg total · "+Math.round(R.dsupl)+" d",1,"Kg de ración por día y total, durante los días de suplementación."):""}
+    <tr class="sub"><td colspan="2"><b>COSTOS DE PRODUCCIÓN</b></td></tr>${campoRows}${sw.supl?L("Suplementación",f0(R.stot),1,"Costo de la ración dada (con markup): kg/día × días × precio de la dieta.")+L("· Costo dieta",f0(R.costoDietaTon)+" $/tnTC · "+R.msDieta.toFixed(1)+"% MS",1,"Precio de la ración de 3 insumos por tonelada y su % de materia seca. Maíz puesto y silo salen del maíz pizarra del día.")+L("· Maíz puesto / silo",f0(R.pMaiz)+" / "+f0(R.pSilo)+" $/t",1,"Maíz puesto = pizarra − contraflete + flete; silo = pizarra × relación silo/maíz."):""}${R.hot>0?L("Hotelería de campo",f0(R.hot),1,"Costo diario de manejo × días."):""}${L("Sanidad",f0(PARAMS.san),1,"Plan sanitario por cabeza: vacunas, antiparasitarios, etc.")}${L("Total costos producción",f0(R.cp),0,"Suma de todo lo que cuesta tenerlo en el campo: campo + suplementación + sanidad.")}${L("Mortandad ("+(R.mortMes*100).toFixed(2).replace(".",",")+" %/mes · "+R.mortFuente+" → "+(R.mortc*100).toFixed(2).replace(".",",")+" % del ciclo)",f0p(-R.mort),0,"Cabezas que se pierden en el ciclo (tasa mensual × meses, sobre el peso promedio), valuadas al promedio de la compra neta y la venta neta. Como en el simulador de la empresa.")}
     <tr class="sub"><td colspan="2"><b>COMPRA</b></td></tr>${L("Flete ingreso",f1(R.flei)+" $/kg",1,"Costo del flete para traer el animal al campo, por kilo.")}${L("Compra neta $/kg",f1(R.cnkg),0,"Lo que realmente te cuesta el kilo comprado: precio pagado + comisión de compra + flete.")}${L("Compra neta importe",f0p(-R.cn),0,"Costo total de la compra por cabeza (compra neta × kilos de entrada).")}
-    <tr class="sub"><td colspan="2"><b>VENTA / SALIDA</b></td></tr>${L("Precio de salida",f1(R.psal)+" $/kg vivo"+(NEG.psalin>0?" (cargado)":" (pizarra)"),1,"Pizarra por peso de salida y categoría, salvo que cargues un precio a mano.")}${L("Gastos de venta",f1(R.gv)+" $/kg",1,"Comisión de venta + guías + flete, por kilo. 0 en transferencia al feedlot propio.")}${L("Venta neta importe",f0(R.vn),0,"Lo que entra por la venta: precio neto × kilos vendidos (ya con mortandad descontada).")}${L("· Mortandad ("+(PARAMS.mortMes*100).toFixed(2).replace(".",",")+" %/mes → "+(R.mortc*100).toFixed(2).replace(".",",")+" % del ciclo)",f0p(-(R.mort)),1,"Kilos que se pierden por mortandad en el ciclo (tasa mensual × meses), descontados de la venta.")}</table>`;
+    <tr class="sub"><td colspan="2"><b>VENTA / SALIDA</b></td></tr>${L("Precio de salida",f1(R.psal)+" $/kg vivo"+(NEG.psalin>0?" (cargado)":" (pizarra)"),1,"Pizarra por peso de salida y categoría, salvo que cargues un precio a mano.")}${L("Gastos de venta",f1(R.gv)+" $/kg",1,"Comisión de venta + guías + flete, por kilo. 0 en transferencia al feedlot propio.")}${L("Venta neta importe",f0(R.vn),0,"Lo que entra por la venta: precio neto × kilos vendidos.")}</table>`;
   const c2=`<table class="dt"><tr class="sub"><td colspan="2"><b>ANÁLISIS FINANCIERO</b></td></tr>
     ${L("Días financiamiento",Math.round(R.diasf)+" d",1,"Días que tenés la plata inmovilizada: el ciclo más los plazos de pago de compra y venta.")}${L("Costo financiero ("+fp(PARAMS.tasa)+" TNA)",f0p(-R.fin),1,"Lo que cuesta tener el capital inmovilizado ese tiempo, a la tasa anual.")}${L("Capital empleado",f0(R.cn+R.cp),1,"Plata total puesta en el negocio: compra + costos de producción.")}${L("Resultado con costo financiero",f0p(R.rescf),0,"Resultado económico menos el costo financiero.")}${L("Retorno sobre inversión",fp(R.rt),0,"Resultado ÷ capital empleado. Cuánto rinde la plata en el ciclo.")}${L("TIR anual equivalente",fp(R.tea),0,"Ese retorno llevado a un año (anualizado), para comparar con la tasa.")}
     <tr class="sub"><td colspan="2"><b>IMPUESTOS (informativo)</b></td></tr>${L("Retención ganancias",f0(R.retg),1,"Retención de ganancias a cuenta (RG 830) por la operación. Es un pago a cuenta, no un costo definitivo.")}${L("IVA posición",f0p(R.ivap),1,"Saldo de IVA del ciclo (a pagar o a favor). Informativo, no entra en el resultado.")}
@@ -848,8 +829,6 @@ document.querySelectorAll(".fbtn").forEach(b=>b.addEventListener("click",()=>{
   b.classList.add("active"); BTFILTER=b.dataset.f; renderBacktest();
 }));
 setPizFecha(PIZ_FECHA); (function(){var a=document.getElementById("appVer"); if(a)a.textContent=APP_VER;})();
-document.querySelectorAll(".mt").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
-setTimeout(()=>setMode("rapido"),0);
 function renderComercial(){
   const c=document.getElementById("formComercial");
   const F=[["N","kmi","Km de ingreso","km",NEG.kmi,0],["N","kms","Km de salida","km",NEG.kms,0],
@@ -867,7 +846,7 @@ loadState();
 renderNegocio(); renderParams(); renderComercial(); renderAll();
 try{ fetch("precios.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j)return;
   ["machos","hembras","rosgan","novillo","maiz"].forEach(k=>{ if(j[k]!=null) PIZ[k]=j[k]; });
-  ["tcUSD","pMaiz","pSilo","pNucleo"].forEach(k=>{ if(j[k]!=null) PARAMS[k]=j[k]; });
+  ["tcUSD","pNucleo"].forEach(k=>{ if(j[k]!=null) PARAMS[k]=j[k]; });
   if(j.novilloArr!=null) PARAMS.alqNov=j.novilloArr;
   if(j.fecha && typeof setPizFecha==="function") setPizFecha(j.fecha);
   if(typeof renderParams==="function") renderParams(); if(typeof renderAll==="function") renderAll(); if(typeof updateQuick==="function") updateQuick();

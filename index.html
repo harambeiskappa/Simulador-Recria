@@ -28,6 +28,7 @@
 
 
 
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
@@ -271,7 +272,7 @@ html.dark .flag,html.dark .wip-banner{color:var(--ambar)}
 </div>
 </div>
 <script>
-const APP_VER="v3.7";
+const APP_VER="v3.8";
 (function(){try{var t=localStorage.getItem("recriaTheme");if(t==="dark"||(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}})();
 /* ===== PRECIOS-INICIO (lo actualiza la tarea diaria) ===== */
 const PIZ_FECHA="14/12/2026 · maíz Rosario 10/12 (Cámara Arbitral BCR) · invernada boletín CACG N°12 (nov-26) · novillo CACG nov-26";
@@ -314,7 +315,7 @@ const MORT_SIN_DATO=["La Panchita","San Antonio","El Durazno","El Rincón","San 
 function mortCampo(N,P){ const c=MORT_CAMPOS[N.campoMort]; if(!c) return {pct:P.mortMes,fuente:"manual"};
   const k=N.categ==="Machos"?"machos":"hembras"; if(c[k]!=null) return {pct:c[k]/100,fuente:N.campoMort+" · "+k};
   if(c.total!=null) return {pct:c.total/100,fuente:N.campoMort+" · total"}; return {pct:P.mortMes,fuente:"manual"}; }
-const PARAMS={aum:0.5,escPct:0.0625,aumSupl:0.5,tasa:0.19,plzc:30,plzv:30,base:"Compra + Costos",mortMes:0.003,
+const PARAMS={aum:0.5,escPct:0.0625,aumSupl:0.65,tasa:0.19,plzc:30,plzv:30,base:"Compra + Costos",mortMes:0.003,
   tcUSD:1450,alqKg:75,alqNov:5300,oportKg:55,carInvSin:3,carInvCon:3,carAlf:3,
   vAvion:32,vCentUSD:0.656,vCentKg:55,vMant:1,vPctGan:0.75,aSiembra:54,aSemKg:22,aSemUSD:8.5,aFosKg:40,aFosUSDt:805,aDur:4,aMant:2,fumUSD:5,insUSD:27,herUSD:32,
   consMS:0.028,pctsupl:1,markupSupl:0.05,contraflete:63181,flete90:20942,relSilo:0.63945,pNucleo:409050,rMaiz:10,rSilo:85,rNucleo:5,msMaiz:87,msSilo:50,msNucleo:98,hotel:0,san:7500,
@@ -626,7 +627,7 @@ function setPizFecha(str){
   const el=document.getElementById("pizFecha"); if(!el)return; el.textContent=str;
   try{ const mm=String(str).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(mm){ const d=new Date(+mm[3],+mm[2]-1,+mm[1]); const dias=Math.floor((Date.now()-d.getTime())/86400000); if(dias>10){ el.innerHTML=str+' <span style="color:#ffd27a">· ⚠ '+dias+' días</span>'; } } }catch(e){}
 }
-const STATE_VER="3.7";
+const STATE_VER="3.8";
 function loadState(){ try{ const s=JSON.parse(localStorage.getItem("recriaEstado")||"null"); if(!s)return;
   if(s.v===STATE_VER){ if(s.NEG)Object.assign(NEG,s.NEG); if(s.PARAMS)Object.assign(PARAMS,s.PARAMS); }
   else if(s.NEG){ ["categ","ent","sal","dias_in","pag","kmi","kms"].forEach(k=>{ if(s.NEG[k]!=null) NEG[k]=s.NEG[k]; }); } /* versión anterior: se conservan los datos del lote, los parámetros vuelven a los nuevos valores */

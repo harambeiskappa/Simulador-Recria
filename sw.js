@@ -1,5 +1,5 @@
 /* Service worker · Simulador de Recría */
-const CACHE = "recria-v25";
+const CACHE = "recria-v26";
 const SHELL = [
   "./index.html",
   "./manifest.json",

@@ -27,6 +27,7 @@
 
 
 
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
@@ -270,7 +271,7 @@ html.dark .flag,html.dark .wip-banner{color:var(--ambar)}
 </div>
 </div>
 <script>
-const APP_VER="v3.6";
+const APP_VER="v3.7";
 (function(){try{var t=localStorage.getItem("recriaTheme");if(t==="dark"||(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}})();
 /* ===== PRECIOS-INICIO (lo actualiza la tarea diaria) ===== */
 const PIZ_FECHA="14/12/2026 · maíz Rosario 10/12 (Cámara Arbitral BCR) · invernada boletín CACG N°12 (nov-26) · novillo CACG nov-26";
@@ -313,10 +314,10 @@ const MORT_SIN_DATO=["La Panchita","San Antonio","El Durazno","El Rincón","San 
 function mortCampo(N,P){ const c=MORT_CAMPOS[N.campoMort]; if(!c) return {pct:P.mortMes,fuente:"manual"};
   const k=N.categ==="Machos"?"machos":"hembras"; if(c[k]!=null) return {pct:c[k]/100,fuente:N.campoMort+" · "+k};
   if(c.total!=null) return {pct:c.total/100,fuente:N.campoMort+" · total"}; return {pct:P.mortMes,fuente:"manual"}; }
-const PARAMS={aum:0.4,escPct:0.0625,aumSupl:0.5,tasa:0.19,plzc:30,plzv:30,base:"Compra + Costos",mortMes:0.003,
-  tcUSD:1450,alqKg:75,alqNov:5300,oportKg:55,carAlq:4.5,carInvSin:3.3,carInvCon:11.3,carAlf:7.5,
+const PARAMS={aum:0.5,escPct:0.0625,aumSupl:0.5,tasa:0.19,plzc:30,plzv:30,base:"Compra + Costos",mortMes:0.003,
+  tcUSD:1450,alqKg:75,alqNov:5300,oportKg:55,carInvSin:3,carInvCon:3,carAlf:3,
   vAvion:32,vCentUSD:0.656,vCentKg:55,vMant:1,vPctGan:0.75,aSiembra:54,aSemKg:22,aSemUSD:8.5,aFosKg:40,aFosUSDt:805,aDur:4,aMant:2,fumUSD:5,insUSD:27,herUSD:32,
-  consMS:0.028,pctsupl:1,markupSupl:0.05,contraflete:63181,flete90:20942,relSilo:0.63945,pNucleo:409050,rMaiz:10,rSilo:85,rNucleo:5,msMaiz:87,msSilo:50,msNucleo:97.5,hotel:0,san:7500,
+  consMS:0.028,pctsupl:1,markupSupl:0.05,contraflete:63181,flete90:20942,relSilo:0.63945,pNucleo:409050,rMaiz:10,rSilo:85,rNucleo:5,msMaiz:87,msSilo:50,msNucleo:98,hotel:0,san:7500,
   comc:0.03,comv:0.03,gui:1725,desb:0,desbv:0,deco:0,pctPropia:1,comVend:0.025,margSan:0.20,margFlete:0.20,
   tarifa:3000,cfijo:0,jcomp:12000,jvent:12000,ivavh:0.105,ivach:0.105,ivaf:0.21,ivas:0.21,ivaRac:0.105,mni:224000,alic:0.02};
 const NEG={categ:"Machos",modo:"Por peso",ent:200,sal:300,dias_in:250,pag:5700,alq:true,inv:false,alf:false,supl:false,diasSupl:0,car:0,
@@ -324,7 +325,7 @@ const NEG={categ:"Machos",modo:"Por peso",ent:200,sal:300,dias_in:250,pag:5700,a
 /* Campo por switches: alquiler (excluye los otros) · verdeo de invierno · alfalfa (combinables) · suplementación (solo verdeo solo) */
 function campoSw(N){ const alq=!!N.alq||(!N.inv&&!N.alf); const inv=!alq&&!!N.inv, alf=!alq&&!!N.alf; return {alq,inv,alf,supl:!!N.supl&&inv&&!alf}; }
 function campoNombre(N){ const s=campoSw(N); return s.alq?"Alquiler":(s.inv&&s.alf?"Verdeo + alfalfa":(s.inv?"Verdeo de invierno":"Alfalfa"))+(s.supl?" · suplementa":""); }
-function cargaDef(N,P){ const s=campoSw(N); return s.alq?P.carAlq:(s.inv&&s.alf?Math.max(P.carInvSin,P.carAlf):(s.inv?(s.supl?P.carInvCon:P.carInvSin):P.carAlf)); }
+function cargaDef(N,P){ const s=campoSw(N); return s.alq?null:(s.inv&&s.alf?Math.max(P.carInvSin,P.carAlf):(s.inv?(s.supl?P.carInvCon:P.carInvSin):P.carAlf)); }
 function calc(N,P){
   const tbl=N.categ==="Machos"?PIZ.machos:PIZ.hembras;
   const sw=campoSw(N), inv=N.dest==="INVERNADA";
@@ -349,17 +350,19 @@ function calc(N,P){
   const verdImplUSD=(P.vAvion+P.vCentUSD*P.vCentKg)*P.vPctGan, verdMantUSD=P.vMant*(P.insUSD+P.fumUSD)*P.vPctGan, verdUSD=verdImplUSD+verdMantUSD;
   const alfImplUSD=P.aDur>0?(P.aSiembra+P.aSemKg*P.aSemUSD+P.aFosKg*P.aFosUSDt/1000)/P.aDur:0, alfMantUSD=P.aMant*(P.insUSD+P.herUSD+P.fumUSD), alfUSD=alfImplUSD+alfMantUSD;
   const campoUSD=sw.alq?0:(sw.inv&&sw.alf?verdImplUSD+alfUSD:(sw.inv?verdUSD:alfUSD));
-  const alqHa=sw.alq?P.alqKg*P.alqNov:0, oportHa=sw.alq?0:P.oportKg*P.alqNov;
-  const campoHa=campoUSD*P.tcUSD+alqHa+oportHa;
-  const carAuto=cargaDef(N,P), car=N.car>0?N.car:carAuto;
-  const atot=(campoHa/car/365)*dias;
+  // Campo como el simulador de la empresa: la tierra se cobra POR CABEZA (terceros: alqKg; propio: oportKg, kg de novillo por cabeza por año);
+  // la implantación y el mantenimiento (USD/ha) se reparten por la carga.
+  const tierraCab=(sw.alq?P.alqKg:P.oportKg)*P.alqNov, campoHa=campoUSD*P.tcUSD;
+  const carAuto=cargaDef(N,P), car=sw.alq?null:(N.car>0?N.car:carAuto);
+  const implCab=sw.alq?0:campoHa/car, atot=((implCab+tierraCab)/365)*dias;
+  const alqHa=0, oportHa=0;
   const stot=pesoProm*consTCpv*P.pctsupl*dsupl*(costoDietaTon/1000)*(1+P.markupSupl), hot=dias*P.hotel, cp=atot+stot+hot+P.san;
   // Salida: pizarra por peso, editable
   const pPiz=vlook(salef,tbl), psal=N.psalin>0?N.psalin:pPiz;
   const mc=mortCampo(N,P), mortMes=mc.pct, mortc=mortMes*dias/30;
   const cnkg=N.pag*(1+P.desb+P.comc)+flei, cn=cnkg*N.ent;
   const kgv=salef*(1-P.desbv);
-  const gv=inv?psal*(P.comv+P.deco)+fles+P.gui/kgv:0;
+  const gv=inv?psal*(P.comv+P.deco)+fles+P.gui/kgv:P.gui/kgv; // en la transferencia se pagan las guías (sin comisión ni flete)
   const vnkg=psal-gv, vn=vnkg*kgv;
   // Mortandad como línea de costo: cabezas que se pierden (peso promedio × % del ciclo) valuadas al promedio de compra neta y venta neta
   const mB=pesoProm*mortc/2, mort=mB*(vnkg+cnkg);
@@ -383,13 +386,13 @@ function calc(N,P){
   const rescom=N.ent*(vnkg-cnkg), resprod=res-rescom;
   const consTCdia=sw.supl?pesoProm*consTCpv*P.pctsupl:0, totalTC=consTCdia*dsupl;
   const vnkgInd=(obj+cn+cp+mB*cnkg)/(kgv-mB);
-  const ventaInd = inv ? ((vnkgInd+fles+P.gui/kgv)/(1-P.comv-P.deco)) : vnkgInd;
+  const ventaInd = inv ? ((vnkgInd+fles+P.gui/kgv)/(1-P.comv-P.deco)) : vnkgInd+P.gui/kgv;
   const racionInd = totalTC>0 ? (vn-obj-cn-mort-atot-hot-P.san)/totalTC : 0;
   // Consolidado: márgenes que quedan en el grupo si la consignataria y los servicios son propios
   const hpComCompra=N.pag*P.comc*N.ent, hpComVenta=inv?psal*P.comv*kgv:0, hpVendedor=N.pag*N.ent*P.comVend;
   const hpDieta=stot-(stot/(1+P.markupSupl)), hpSan=P.san*P.margSan, hpFletes=(flei*N.ent+(inv?fles*salef:0))*P.margFlete;
   const hpTotal=hpComCompra+hpComVenta+hpVendedor+hpDieta+hpSan+hpFletes; const pctPropia=(P.pctPropia==null?1:P.pctPropia); const hpAplicado=hpTotal*pctPropia, resConsol=res+hpAplicado;
-  return {mortMes,mortFuente:mc.fuente,dias,salef,kgp,flei,fles,cp,atot,stot,hot,sw,campoHa,campoUSD,alqHa,oportHa,pMaiz,pSilo,maizPiz,verdUSD,alfUSD,car,carAuto,dsupl,pPiz,psal,mortc,cnkg,cn,kgv,gv,vnkg,vn,mort,res,diasf,rf,fin,rescf,consTCdia,totalTC,ventaInd,racionInd,costoDietaTon,msDieta,
+  return {tierraCab,implCab,mortMes,mortFuente:mc.fuente,dias,salef,kgp,flei,fles,cp,atot,stot,hot,sw,campoHa,campoUSD,alqHa,oportHa,pMaiz,pSilo,maizPiz,verdUSD,alfUSD,car,carAuto,dsupl,pPiz,psal,mortc,cnkg,cn,kgv,gv,vnkg,vn,mort,res,diasf,rf,fin,rescf,consTCdia,totalTC,ventaInd,racionInd,costoDietaTon,msDieta,
     retg,ivap,obj,indif,indifcf,rentSimple,estado,relrepo,rt,tea,ciclos,resanual:res*ciclos,costokg:kgp?cp/kgp:0,rescom,resprod,hpComCompra,hpComVenta,hpVendedor,hpDieta,hpSan,hpFletes,hpTotal,pctPropia,hpAplicado,resConsol};
 }
 const f0=v=>"$ "+Math.round(v).toLocaleString("es-AR");
@@ -408,14 +411,14 @@ function renderNegocio(){
   else h+=inp("dias_in","Días en campo","días",NEG.dias_in,1);
   h+=inp("pag","Precio pagado","$/kg vivo",NEG.pag,10);
   h+=`<div class="field" style="grid-column:1/-1;display:block"><label style="margin-bottom:6px;display:block">Campo</label><div class="seg">${tg("alq","Alquiler",sw.alq)}${tg("inv","Verdeo de invierno",sw.inv)}${tg("alf","Alfalfa",sw.alf)}</div></div>`;
-  h+=`<div class="field-help">Alquiler excluye las pasturas. Verdeo y alfalfa se pueden combinar. ${sw.alq?`Alquiler: ${PARAMS.alqKg} kg de novillo por ha por año a ${f0(PARAMS.alqNov)}/kg.`:"Campo propio: implantación y mantenimiento en dólares (sin alquiler)."}</div>`;
+  h+=`<div class="field-help">Alquiler excluye las pasturas. Verdeo y alfalfa se pueden combinar. ${sw.alq?`Campo de terceros: ${PARAMS.alqKg} kg de novillo por cabeza por año a ${f0(PARAMS.alqNov)}/kg.`:`Campo propio: ${PARAMS.oportKg} kg de novillo por cabeza por año + implantación y mantenimiento en dólares ÷ carga.`}</div>`;
   const puedeSupl=sw.inv&&!sw.alf;
   h+=`<div class="field" style="grid-column:1/-1;display:block"><label style="margin-bottom:6px;display:block">¿Suplementa?</label><div class="seg">${tg("supl0","No",!sw.supl,!puedeSupl)}${tg("supl1","Sí",sw.supl,!puedeSupl)}</div></div>`;
   if(!puedeSupl) h+=`<div class="field-help">La suplementación solo se habilita con verdeo de invierno solo.</div>`;
   if(sw.supl){ h+=inp("diasSupl","Días de suplementación","días (0 = todo)",NEG.diasSupl,1);
     h+=`<div class="field-help">Ración al ${Math.round(PARAMS.pctsupl*100)} % del consumo a voluntad (${(PARAMS.consMS*100).toFixed(1).replace(".",",")} % del peso vivo en materia seca). En 0, se suplementa todo el ciclo.</div>`; }
-  h+=`<div class="field"><label>Carga<span class="u">cab/ha</span></label><input class="num" type="number" step="0.1" data-k="car" value="${NEG.car>0?NEG.car:''}" placeholder="${String(R.carAuto).replace('.',',')} (auto)"></div>`;
-  h+=`<div class="field-help">Vacío = carga por defecto de este tipo de campo (${String(R.carAuto).replace('.',',')} cab/ha). Cargá otra si el campo da más o menos.</div>`;
+  if(!sw.alq){ h+=`<div class="field"><label>Carga<span class="u">cab/ha</span></label><input class="num" type="number" step="0.1" data-k="car" value="${NEG.car>0?NEG.car:''}" placeholder="${String(R.carAuto).replace('.',',')} (auto)"></div>`;
+  h+=`<div class="field-help">Reparte la implantación y el mantenimiento de la hectárea. Vacío = ${String(R.carAuto).replace('.',',')} cab/ha.</div>`; }
   { const k=NEG.categ==="Machos"?"machos":"hembras", lab=n=>{ const c=MORT_CAMPOS[n]; const v=c[k]!=null?c[k]:c.total; return n+" · "+v.toFixed(2).replace(".",",")+" %/mes"; };
     const opts=[["Manual","Manual · "+(PARAMS.mortMes*100).toFixed(2).replace(".",",")+" %/mes"]].concat(Object.keys(MORT_CAMPOS).map(n=>[n,lab(n)]));
     h+=`<div class="field"><label>Campo (mortandad)</label><select data-k="campoMort">${opts.map(o=>`<option value="${o[0]}" ${o[0]===NEG.campoMort?"selected":""}>${o[1]}</option>`).join("")}</select></div>`;
@@ -458,12 +461,11 @@ const PBASIC=[
   ["san","Sanidad<sup class='rev'>*</sup>","$/cab",500],
   ["tasa","Tasa anual (TNA)<sup class='rev'>*</sup>","%",1,true],
   ["tcUSD","Dólar<sup class='rev'>*</sup>","$/USD",10],
-  ["ALQUILER DE CAMPO"],
-  ["alqKg","Alquiler<sup class='rev'>*</sup>","kg nov/ha/año",5],
+  ["CAMPO (POR CABEZA)"],
+  ["alqKg","Campo de terceros<sup class='rev'>*</sup>","kg nov/cab/año",5],
   ["alqNov","$ novillo arrendamiento<sup class='rev'>*</sup>","$/kg",50],
-  ["oportKg","Costo de oportunidad campo propio<sup class='rev'>*</sup>","kg nov/ha/año",5],
-  ["CARGA POR DEFECTO (cab/ha)"],
-  ["carAlq","Alquiler","cab/ha",0.1],
+  ["oportKg","Campo propio (tierra)<sup class='rev'>*</sup>","kg nov/cab/año",5],
+  ["CARGA CAMPO PROPIO (cab/ha)"],
   ["carInvSin","Verdeo sin suplementar","cab/ha",0.1],
   ["carInvCon","Verdeo suplementando","cab/ha",0.1],
   ["carAlf","Alfalfa","cab/ha",0.1],
@@ -575,7 +577,7 @@ function generateReport(mode){
       <div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px'>
         ${box(P.tag,'Categoria',NEG.categ)}${box(P.scale,'Peso',Math.round(NEG.ent)+' \u2192 '+Math.round(R.salef)+' kg')}
         ${box(P.truck,'Destino',dest)}${box(P.cal,'Dias en campo',Math.round(R.dias)+' dias')}
-        ${box(P.tag,'Campo',campoNombre(NEG))}${box(P.scale,'Carga',String(R.car).replace('.',',')+' cab/ha')}
+        ${box(P.tag,'Campo',campoNombre(NEG))}${box(P.scale,'Carga',R.car?String(R.car).replace('.',',')+' cab/ha':'campo de terceros')}
         ${box(P.pct,'Mortandad',(R.mortMes*100).toFixed(2).replace('.',',')+' %/mes \u00b7 '+R.mortFuente)}${box(P.trend,'Aumento diario',(R.sw.supl?PARAMS.aum.toFixed(2).replace('.',',')+' / '+PARAMS.aumSupl.toFixed(2).replace('.',',')+' supl.':PARAMS.aum.toFixed(2).replace('.',','))+' kg/dia')}
       </div>
       <div style='font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#b8862f;margin:18px 0 8px'>Indicadores</div>
@@ -624,7 +626,7 @@ function setPizFecha(str){
   const el=document.getElementById("pizFecha"); if(!el)return; el.textContent=str;
   try{ const mm=String(str).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(mm){ const d=new Date(+mm[3],+mm[2]-1,+mm[1]); const dias=Math.floor((Date.now()-d.getTime())/86400000); if(dias>10){ el.innerHTML=str+' <span style="color:#ffd27a">· ⚠ '+dias+' días</span>'; } } }catch(e){}
 }
-const STATE_VER="3.5";
+const STATE_VER="3.7";
 function loadState(){ try{ const s=JSON.parse(localStorage.getItem("recriaEstado")||"null"); if(!s)return;
   if(s.v===STATE_VER){ if(s.NEG)Object.assign(NEG,s.NEG); if(s.PARAMS)Object.assign(PARAMS,s.PARAMS); }
   else if(s.NEG){ ["categ","ent","sal","dias_in","pag","kmi","kms"].forEach(k=>{ if(s.NEG[k]!=null) NEG[k]=s.NEG[k]; }); } /* versión anterior: se conservan los datos del lote, los parámetros vuelven a los nuevos valores */
@@ -690,7 +692,7 @@ function avisos(R){
   const a=[];
   if(!(NEG.pag>0)) a.push("Cargá el precio pagado para ver el veredicto.");
   if(R.sw.supl&&NEG.diasSupl>0&&NEG.diasSupl>R.dsupl+0.5) a.push("Los días de suplementación ("+Math.round(NEG.diasSupl)+") superan lo que dura el ciclo: se suplementan "+Math.round(R.dsupl)+" días.");
-  if(NEG.car>0&&NEG.car<0.5) a.push("La carga cargada ("+String(NEG.car).replace(".",",")+" cab/ha) es muy baja: revisala.");
+  if(!R.sw.alq&&NEG.car>0&&NEG.car<0.5) a.push("La carga cargada ("+String(NEG.car).replace(".",",")+" cab/ha) es muy baja: revisala.");
   if(NEG.psalin>0&&Math.abs(NEG.psalin/R.pPiz-1)>0.35) a.push("El precio de salida cargado está "+Math.round((NEG.psalin/R.pPiz-1)*100)+" % lejos de la pizarra para ese peso: revisalo.");
   if(R.indif<=0) a.push("Con estos datos no hay precio de compra que cierre: los costos superan la venta.");
   return a;
@@ -703,7 +705,7 @@ function renderDesglose(R){
   t+=L("Venta neta ("+kgf(R.kgv)+" kg × "+f0(R.vnkg)+")",f0(R.vn),"","Precio de salida menos gastos de venta, por los kilos que salen.");
   t+=L("Compra neta ("+kgf(NEG.ent)+" kg × "+f0(R.cnkg)+")",f0p(-R.cn),"","Precio pagado más comisión y flete de ingreso, por los kilos que entran.");
   t+=L("Mortandad ("+(R.mortc*100).toFixed(2).replace(".",",")+" % del ciclo)",f0p(-R.mort),"sub","Cabezas que se pierden en el ciclo, valuadas al promedio de compra neta y venta neta.");
-  t+=L("Campo ("+campoNombre(NEG).replace(" · suplementa","").toLowerCase()+" · "+String(R.car).replace(".",",")+" cab/ha)",f0p(-R.atot),"sub","Costo del campo por hectárea y por año ÷ carga ÷ 365 × días.");
+  t+=L("Campo ("+campoNombre(NEG).replace(" · suplementa","").toLowerCase()+(R.car?" · "+String(R.car).replace(".",",")+" cab/ha":"")+")",f0p(-R.atot),"sub","Tierra por cabeza (kg de novillo por cabeza por año) más, en campo propio, la implantación por hectárea ÷ carga; × días ÷ 365.");
   if(R.stot>0) t+=L("Suplementación ("+kgf(R.totalTC)+" kg TC, c/markup)",f0p(-R.stot),"sub","Ración dada en los días de suplementación, con el markup.");
   if(R.hot>0) t+=L("Hotelería ("+Math.round(R.dias)+" días)",f0p(-R.hot),"sub");
   t+=L("Sanidad",f0p(-PARAMS.san),"sub");
@@ -807,13 +809,12 @@ function renderDetalle(R){
   const L=(t,v,sub,tip)=>`<tr class="${sub?'sub':''}"><td${tip?` class="tip" title="${tip}"`:""}>${t}</td><td class="num">${v}</td></tr>`;
   const usd=v=>"USD "+v.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
   const sw=R.sw;
-  let campoRows=L("Costo de campo ("+campoNombre(NEG).replace(" · suplementa","")+")",f0(R.atot),1,"Costo del campo por cabeza: costo por hectárea y por año ÷ carga ÷ 365 × días de recría.");
-  if(!sw.alq&&R.oportHa>0) campoRows+=L("· Costo de oportunidad del campo",PARAMS.oportKg+" kg nov/ha × "+f0(PARAMS.alqNov)+" = "+f0(R.oportHa)+" /ha/año",1,"Lo que se dejaría de cobrar si el campo propio se alquilara: kilos de novillo por hectárea y por año. Se reparte por la carga, igual que el resto del campo.");
-  if(sw.alq) campoRows+=L("· Alquiler",PARAMS.alqKg+" kg nov/ha × "+f0(PARAMS.alqNov)+" = "+f0(R.alqHa)+" /ha/año",1,"Alquiler del campo en kilos de novillo por hectárea y por año, al precio del novillo de arrendamiento. Con alquiler no se cobra mantenimiento.");
+  let campoRows=L("Costo de campo ("+campoNombre(NEG).replace(" · suplementa","")+")",f0(R.atot),1,"Costo del campo por cabeza en el ciclo: tierra por cabeza más, en campo propio, la implantación ÷ carga; × días ÷ 365.");
+  campoRows+=L(sw.alq?"· Campo de terceros":"· Tierra (campo propio)",(sw.alq?PARAMS.alqKg:PARAMS.oportKg)+" kg nov/cab/año × "+f0(PARAMS.alqNov)+" = "+f0(R.tierraCab)+" /cab/año",1,sw.alq?"Lo que se paga por tener la cabeza en un campo de terceros: kilos de novillo por cabeza por año.":"Lo que se dejaría de cobrar si el campo propio se alquilara: kilos de novillo por cabeza por año.");
   if(sw.inv) campoRows+=L("· Verdeo de invierno",usd(R.verdUSD)+"/ha"+(sw.alf?" (sin su mantenimiento)":""),1,"Avión + centeno + mantenimiento (insecticida + fumigada), por la parte a cargo de ganadería, en dólares × tipo de cambio.");
   if(sw.alf) campoRows+=L("· Alfalfa",usd(R.alfUSD)+"/ha/año",1,"Implantación (siembra + semilla + fósforo) repartida en los años de duración, más los mantenimientos del año (insecticida + herbicida + fumigada).");
-  if(!sw.alq) campoRows+=L("· Dólar",f0(PARAMS.tcUSD)+" /USD → "+f0(R.campoHa)+" /ha/año",1,"El costo del campo propio está en dólares y se pasa a pesos con este tipo de cambio.");
-  campoRows+=L("· Carga",String(R.car).replace(".",",")+" cab/ha"+(NEG.car>0?" (manual)":" (por defecto)"),1,"Cabezas por hectárea. Reparte el costo de la hectárea entre los animales: más carga, menos costo por cabeza.");
+  if(!sw.alq) campoRows+=L("· Dólar",f0(PARAMS.tcUSD)+" /USD → "+f0(R.campoHa)+" /ha/año",1,"La implantación y el mantenimiento están en dólares y se pasan a pesos con este tipo de cambio.");
+  if(!sw.alq) campoRows+=L("· Carga",String(R.car).replace(".",",")+" cab/ha"+(NEG.car>0?" (manual)":" (por defecto)")+" → "+f0(R.implCab)+" /cab/año",1,"Cabezas por hectárea. Reparte la implantación y el mantenimiento entre los animales.");
   const c1=`<table class="dt"><tr class="sub"><td colspan="2"><b>PRODUCCIÓN</b></td></tr>
     ${L("Días en engorde",Math.round(R.dias)+" d · "+R.ciclos.toFixed(2)+" ciclos/año",0,"Cuántos días está el animal en el campo (kilos a producir ÷ aumento diario). Define el costo de campo y el financiero.")}${L("Aumento diario (ADP)",(sw.supl?(PARAMS.aum.toFixed(2).replace(".",",")+" a pasto · "+PARAMS.aumSupl.toFixed(2).replace(".",",")+" suplementando"):PARAMS.aum.toFixed(2).replace(".",","))+" kg/día",1,"Kilos que gana por día. A pasto usa el aumento base; los días suplementados, el aumento con suplementación. Cuanto más alto, menos días en el campo.")}${L("Peso de salida efectivo",f1(R.salef)+" kg",0,"Peso al que sale el animal. Sobre esto se calcula la venta.")}${L("Kg a producir",f1(R.kgp)+" kg",0,"Kilos que gana en el campo (salida − entrada). Es lo que realmente producís.")}${sw.supl?L("Consumo ración",f1(R.consTCdia)+" kg/día · "+f0(R.totalTC)+" kg total · "+Math.round(R.dsupl)+" d",1,"Kg de ración por día y total, durante los días de suplementación."):""}
     <tr class="sub"><td colspan="2"><b>COSTOS DE PRODUCCIÓN</b></td></tr>${campoRows}${sw.supl?L("Suplementación",f0(R.stot),1,"Costo de la ración dada (con markup): kg/día × días × precio de la dieta.")+L("· Costo dieta",f0(R.costoDietaTon)+" $/tnTC · "+R.msDieta.toFixed(1)+"% MS",1,"Precio de la ración de 3 insumos por tonelada y su % de materia seca. Maíz puesto y silo salen del maíz pizarra del día.")+L("· Maíz puesto / silo",f0(R.pMaiz)+" / "+f0(R.pSilo)+" $/t",1,"Maíz puesto = pizarra − contraflete + flete; silo = pizarra × relación silo/maíz."):""}${R.hot>0?L("Hotelería de campo",f0(R.hot),1,"Costo diario de manejo × días."):""}${L("Sanidad",f0(PARAMS.san),1,"Plan sanitario por cabeza: vacunas, antiparasitarios, etc.")}${L("Total costos producción",f0(R.cp),0,"Suma de todo lo que cuesta tenerlo en el campo: campo + suplementación + sanidad.")}${L("Mortandad ("+(R.mortMes*100).toFixed(2).replace(".",",")+" %/mes · "+R.mortFuente+" → "+(R.mortc*100).toFixed(2).replace(".",",")+" % del ciclo)",f0p(-R.mort),0,"Cabezas que se pierden en el ciclo (tasa mensual × meses, sobre el peso promedio), valuadas al promedio de la compra neta y la venta neta. Como en el simulador de la empresa.")}
@@ -857,7 +858,7 @@ function renderSens(){
   }
   document.getElementById("sensA").innerHTML=A;
   const tipos=[{l:"Alquiler",s:{alq:true,inv:false,alf:false,supl:false}},{l:"Verdeo",s:{alq:false,inv:true,alf:false,supl:false}},{l:"Verdeo + supl.",s:{alq:false,inv:true,alf:false,supl:true,diasSupl:0}},{l:"Alfalfa",s:{alq:false,inv:false,alf:true,supl:false}},{l:"Verdeo + alfalfa",s:{alq:false,inv:true,alf:true,supl:false}}];
-  const cargas=[0,2,3.3,4.5,7.5,11.3];
+  const cargas=[0,1,2,3,4.5,7.5];
   let C=`<tr><th class="l">Carga</th>`+tipos.map(t=>`<th>${t.l}</th>`).join("")+`</tr>`;
   for(const c of cargas){ C+=`<tr><td class="l">${c===0?"por defecto":String(c).replace(".",",")+" cab/ha"}</td>`;
     for(const t of tipos){ const R=calc({...NEG,...t.s,car:c},PARAMS), ok=R.indif>=NEG.pag;

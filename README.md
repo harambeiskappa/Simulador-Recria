@@ -55,21 +55,21 @@ Resultado = (Venta neta − Compra neta) − Costos de producción [− Costo fi
 ### Campo por switches (clave del modelo)
 Se elige el tipo de campo con tres botones:
 
-- **Alquiler** — excluye a los otros dos. Costo = **75 kg de novillo por ha por año × $ novillo de arrendamiento**. Sin mantenimiento.
+- **Alquiler (campo de terceros)** — excluye a los otros dos. Costo = **75 kg de novillo por cabeza por año × $ novillo de arrendamiento**. No depende de la carga.
 - **Verdeo de invierno** — USD/ha = (avión + centeno USD/kg × kg/ha + mantenimientos × (insecticida + fumigada)) × % a cargo de ganadería. Hoy **USD 75,06/ha**.
 - **Alfalfa** — USD/ha/año = (siembra + semilla kg × USD/kg + fósforo kg × USD/tn) ÷ años de duración + mantenimientos × (insecticida + herbicida + fumigada). Hoy **USD 196,30/ha/año**.
 - **Verdeo + alfalfa** se pueden combinar (el mantenimiento del verdeo no se suma dos veces).
 
 ```
-costo campo/ha/año = alquiler  ó  USD del campo propio × dólar
-atot por cabeza    = costo campo/ha/año ÷ carga (cab/ha) ÷ 365 × días en campo
+campo de terceros: atot = 75 kg nov/cab/año × $ novillo ÷ 365 × días
+campo propio:      atot = (55 kg nov/cab/año × $ novillo + USD/ha × dólar ÷ carga) ÷ 365 × días
 ```
 
-**Costo de oportunidad del campo propio**: además de implantación y mantenimiento, el campo propio carga **55 kg de novillo por ha por año** (lo que se dejaría de cobrar si se alquilara), × $ novillo de arrendamiento, ÷ carga. Con alquiler no se suma.
+**Tierra del campo propio**: **55 kg de novillo por cabeza por año** × $ novillo de arrendamiento (lo que se dejaría de cobrar si se alquilara), igual que el simulador de la empresa.
 
-**Aumento diario**: **0,40 kg/día a pasto** (cualquier tipo de campo) y **0,50 kg/día los días suplementados** (valores de la planilla de referencia).
+**Aumento diario**: **0,50 kg/día**, a pasto y suplementando (como el simulador de la empresa; los dos valores son editables).
 
-**Carga por defecto** según el tipo (editable en el lote): alquiler **4,5** · verdeo sin suplementar **3,3** · verdeo suplementando **11,3** · alfalfa **7,5** · verdeo + alfalfa → la mayor (7,5).
+**Carga** (solo campo propio): **3 cab/ha** por defecto, editable en el lote. Reparte la implantación y el mantenimiento de la hectárea; no afecta a la tierra ni al alquiler, que son por cabeza.
 
 ### Suplementación (solo con verdeo de invierno solo)
 Switch **¿Suplementa?** + **días de suplementación** (0 = todo el ciclo). Ración al **% del consumo a voluntad** (default 100 %) con la dieta de 3 insumos (maíz, silo, núcleo), ponderados por receta y materia seca. **Maíz puesto y silo salen del maíz pizarra del día**: maíz puesto = pizarra − contraflete ($63.181) + flete 90 km ($20.942); silo = pizarra × 0,64. El núcleo se carga a mano.
@@ -162,7 +162,7 @@ Una vez instalada queda con ícono propio, abre en pantalla completa y funciona 
 
 ## Parámetros: básicos vs avanzados
 
-- **Básicos** (panel ⚙, a la vista): aumento diario a pasto y suplementando, mortandad mensual, sanidad, tasa, dólar, alquiler y costo de oportunidad (kg nov/ha y $ novillo), carga por defecto de cada tipo de campo, % de suplementación, contraflete, flete y relación silo/maíz, núcleo.
+- **Básicos** (panel ⚙, a la vista): aumento diario a pasto y suplementando, mortandad mensual, sanidad, tasa, dólar, campo de terceros y tierra del campo propio (kg nov/cab/año) y $ novillo, carga del campo propio, % de suplementación, contraflete, flete y relación silo/maíz, núcleo.
 - **Avanzados** (plegados): financiero fino, verdeo y alfalfa en USD, mantenimientos, receta y %MS de la dieta, comercial, márgenes propios, flete, impuestos.
 
 Los datos provisorios se marcan con un asterisco `*`.
@@ -212,8 +212,8 @@ Validado contra la planilla de la referencia:
 - **`NEG`** (datos del negocio, input del usuario): `categ` (Machos/Hembras), `campoMort` (Manual o campo de `MORT_CAMPOS`), `modo` (Por peso/Por días), `ent`, `sal`, `dias_in`, `pag` ($/kg pagado), `alq`/`inv`/`alf` (switches de campo), `supl` + `diasSupl` (0 = todo), `car` (0 = carga por defecto), `dest` (TRANSFERENCIA/INVERNADA), `psalin` (0 = pizarra), `objCab` (objetivo $/cab, 0 = sin objetivo), `kmi`/`kms`.
 - **`PARAMS`** (supuestos). Defaults v3.3:
   - Financiero: `tasa` 0.19, `base` "Compra + Costos", `plzc` 30, `plzv` 30.
-  - Productivo: `aum` 0.4 (a pasto), `aumSupl` 0.5 (días suplementados), `mortMes` 0.003 (manual), `escPct` 0.0625, `san` 7500, `hotel` 0, `tcUSD` 1450.
-  - Alquiler: `alqKg` 75 (kg nov/ha/año), `alqNov` 5300, `oportKg` 55 (costo de oportunidad del campo propio, kg nov/ha/año). Cargas: `carAlq` 4.5, `carInvSin` 3.3, `carInvCon` 11.3, `carAlf` 7.5.
+  - Productivo: `aum` 0.5 (a pasto), `aumSupl` 0.5 (días suplementados), `mortMes` 0.003 (manual), `escPct` 0.0625, `san` 7500, `hotel` 0, `tcUSD` 1450.
+  - Campo (por cabeza): `alqKg` 75 (terceros, kg nov/cab/año), `oportKg` 55 (tierra del campo propio, kg nov/cab/año), `alqNov` 5300. Cargas campo propio: `carInvSin` 3, `carInvCon` 3, `carAlf` 3.
   - Verdeo (USD): `vAvion` 32, `vCentUSD` 0.656, `vCentKg` 55, `vMant` 1, `vPctGan` 0.75. Alfalfa (USD): `aSiembra` 54, `aSemKg` 22, `aSemUSD` 8.5, `aFosKg` 40, `aFosUSDt` 805, `aDur` 4, `aMant` 2. Mantenimiento: `fumUSD` 5, `insUSD` 27, `herUSD` 32.
   - Suplementación: `pctsupl` 1, `markupSupl` 0.05, `consMS` 0.028; maíz puesto y silo derivados de `PIZ.maiz` con `contraflete` 63181, `flete90` 20942, `relSilo` 0.63945; `pNucleo` 409050, partes 10/85/5, %MS 87/50/97.5.
   - Comercial/flete/impuestos: `comc` 0.03, `comv` 0.03, `gui` 1725, `desb` 0, `desbv` 0, `deco` 0, `tarifa` 3000, `cfijo` 0, `jcomp` 12000, `jvent` 12000, IVA 10,5/10,5/21/21, `mni` 224000, `alic` 0.02.
@@ -269,6 +269,7 @@ Código sin referencias rotas y JS válido. Tests del modelo: break-even = 0; in
 
 La versión actual se muestra en la cabecera de la app (`v3.x`). La más nueva, arriba.
 
+- **v3.7** (16/12/2026) — **Campo por cabeza, igual que el simulador de la empresa.** Corrección principal: **el alquiler se cobra por cabeza, no por hectárea**. Campo de terceros = **75 kg de novillo por cabeza por año**; campo propio = **55 kg de novillo por cabeza por año** (tierra) + implantación y mantenimiento en dólares ÷ carga. Antes se tomaban como kg por hectárea ÷ carga (≈ 17 kg por cabeza), lo que abarataba el campo varias veces y subía la indiferencia entre $700 y $1.900/kg. Además, con los parámetros del portal: **aumento diario 0,50 kg/día** (a pasto y suplementando), **carga 3 cab/ha** para verdeo y alfalfa (la carga ya no aplica al alquiler), **guías ($1.725/cab) también en la transferencia** y % MS del núcleo 98. Verificado contra el simulador de la empresa en 16 casos reales: resultados e indiferencias iguales al peso; la única diferencia que queda es el maíz (esta app usa el maíz pizarra del día). Los parámetros guardados en el dispositivo vuelven a los valores nuevos.
 - **v3.6** (16/12/2026) — **Desglose por cabeza y valores de indiferencia, como el simulador de la empresa.** Debajo del resultado hay un **desglose por cabeza**: venta neta y compra neta (kg × $/kg), mortandad, campo (tipo y carga), suplementación, sanidad, resultado económico (comercial y productivo), costo financiero y resultado con costo financiero. Suma la **composición de la venta** (barra con el % que se lleva cada costo y el resultado) y una tabla de **valores de indiferencia** con indiferencia, actual y margen: precio de compra (con y sin costo financiero), precio de salida y, si se suplementa, **maíz pizarra** (hasta qué precio de maíz cierra). **Vuelta del año:** ciclos por año, resultado por cabeza-lugar y rentabilidad simple y compuesta. **IVA de la ración** separado de los servicios (10,5 %, solo informativo). **Avisos "⚠"** cuando un dato no cierra (sin precio pagado, días de suplementación de más, carga muy baja, precio de salida muy lejos de la pizarra, ningún precio de compra que cierre). El **informe** suma la mortandad, el aumento diario y la indiferencia de los escenarios.
 - **v3.5** (16/12/2026) — **Mortandad real por campo, mortandad como costo y escenarios.** Nuevo selector **Campo (mortandad)** en los datos del lote: usa la mortandad real de los últimos 12 meses del simulador de la empresa (foto al 16/12/2026), **por sexo** según la categoría (si el dato del sexo es dudoso, usa el total del campo): El Descanso 0,29 % machos / 0,26 % total, La Cucuca 1,77 % / 2,02 %, El Coloradito 0,60 % total / 1,14 % hembras. Los campos "a confirmar" no se usan y quedan con la manual (0,30 %/mes). El Haras no aparece porque es el feedlot. **La mortandad pasa a ser una línea de costo** (peso promedio × % del ciclo × promedio de compra neta y venta neta), como en el simulador de la empresa: los kilos vendidos ya no se descuentan, y todas las indiferencias siguen siendo exactas. **Escenarios** pesimista / base / optimista con el aumento diario ±6,25 %: días, resultado, resultado con costo financiero y las dos indiferencias.
 - **v3.4** (16/12/2026) — **Una sola pantalla, ración automática y aumento diario con suplementación.** Se **sacó el modo Feria**: la app abre directo en el simulador completo. Lo que tenía de propio pasó a la pizarra de referencia: **mercado de hoy** para el peso de ingreso con su **rango mín–máx**, y una línea **"Indiferencia vs mercado de hoy"** que dice si a precio de mercado la compra cierra. **Ración automática:** maíz puesto (pizarra − contraflete + flete) y silo (pizarra × 0,64) salen del **maíz pizarra del día**, como en el simulador de la empresa; ya no se cargan a mano. **Aumento diario por tipo:** 0,40 kg/día a pasto y **0,50 kg/día los días suplementados** (antes suplementar sumaba costo sin sumar kilos). **Costo de oportunidad del campo propio:** 55 kg de novillo por **hectárea** por año ÷ carga (el simulador de la empresa lo aplica por cabeza; acá se corrigió la unidad). Los parámetros guardados en el dispositivo vuelven a los valores nuevos.
@@ -306,4 +307,4 @@ La versión actual se muestra en la cabecera de la app (`v3.x`). La más nueva, 
 
 **Este README se actualiza con cada cambio del simulador** (qué se agrega, saca o modifica). Es la base de contexto para retomar el trabajo y para asistentes de IA (Copilot). Mantenerlo al día es obligatorio.
 
-_Versión actual: **v3.6**. Cambios registrados por versión en el changelog. Última actualización: 16/12/2026 — desglose por cabeza, composición de la venta, indiferencias con margen (incluido el maíz), vuelta del año y avisos._
+_Versión actual: **v3.7**. Cambios registrados por versión en el changelog. Última actualización: 16/12/2026 — campo por cabeza y parámetros del simulador de la empresa._
